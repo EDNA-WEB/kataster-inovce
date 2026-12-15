@@ -67,12 +67,13 @@ function initMap() {
   const holes = S.KU.features.flatMap(f => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]).map(p => p[0]));
   const mask = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]], ...holes] } };
   map = new maplibregl.Map({
-    container: 'map', attributionControl: false, maxZoom: 20.5, minZoom: 11, dragRotate: true, pitchWithRotate: false,
+    container: 'map', attributionControl: false, maxZoom: 20.5, minZoom: 11, maxPitch: 75, dragRotate: true, pitchWithRotate: false,
     style: { version: 8, glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
       sources: {
         orto: { type: 'raster', tiles: tiles('Ortofoto'), tileSize: 256, maxzoom: 20 },
         mapa: { type: 'raster', tiles: tiles('ZBGIS'), tileSize: 256, maxzoom: 19 },
         c: { type: 'geojson', data: S.C }, e: { type: 'geojson', data: S.E }, ku: { type: 'geojson', data: S.KU },
+        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         mask: { type: 'geojson', data: mask }, roads: { type: 'geojson', data: S.R }, meas: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       },
       layers: [
@@ -151,12 +152,27 @@ function upd(ll) {
   $('#sc').innerHTML = `<span style="display:inline-block;width:${Math.round(m / mpp)}px;height:6px;border:1.5px solid #8b949e;border-top:0"></span><b>${m >= 1000 ? m / 1000 + ' km' : m + ' m'}</b>`;
 }
 
+/* ---------- 3D ---------- */
+function set3d(on) {
+  S.t3d = on; $('#t3d').classList.toggle('on', on); $('#demattr').hidden = !on;
+  if (on) {
+    if (!map.getLayer('hills')) map.addLayer({ id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': 'rgba(255,255,255,.08)', 'hillshade-accent-color': '#0b1a14' } }, 'cfill');
+    map.setTerrain({ source: 'dem', exaggeration: 1.6 });
+    try { map.setSky({ 'sky-color': '#0b1220', 'horizon-color': '#132033', 'fog-color': '#07090c', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 }); } catch {}
+    map.easeTo({ pitch: 62, bearing: map.getBearing() || -20, duration: 1200 });
+  } else {
+    map.setTerrain(null); if (map.getLayer('hills')) map.removeLayer('hills');
+    map.easeTo({ pitch: 0, bearing: 0, duration: 900 });
+  }
+}
+
 /* ---------- UI ---------- */
 function buildUI() {
   $$('.rail [data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
   $$('#base span').forEach(s => s.onclick = () => base(s.dataset.b));
   $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
-  $('#north').onclick = () => map.easeTo({ bearing: 0 });
+  $('#north').onclick = () => map.easeTo({ bearing: 0, pitch: S.t3d ? 60 : 0 });
+  $('#t3d').onclick = () => set3d(!S.t3d);
   $('#fit').onclick = () => map.fitBounds(BOUNDS, { padding: pad() });
   $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
   initSearch();

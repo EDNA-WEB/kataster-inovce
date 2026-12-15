@@ -140,3 +140,6 @@ body.has-insp .ctl{right:380px}
 
 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+
+.ctl .b.t3d{font:700 11.5px 'JetBrains Mono',monospace;letter-spacing:.3px;color:var(--mu)}
+.ctl .b.t3d.on{color:#04201c;background:var(--ac);border-radius:8px;width:30px;height:26px;margin:4px 0}
