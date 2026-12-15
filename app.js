@@ -89,7 +89,6 @@ function initMap() {
   const rcol = ['match', ['get', 'hw'], ['secondary', 'tertiary', 'primary', 'trunk'], '#facc15', ['residential', 'unclassified', 'service', 'living_street'], '#4ade80', '#22c55e'];
   map.on('load', () => {
     const add = l => map.addLayer(l);
-    add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#05070a', 'fill-opacity': 0.62 } });
     add({ id: 'cfill', type: 'fill', source: 'c', paint: { 'fill-color': col, 'fill-opacity': ['case', sel, 0.32, hov, 0.28, 0.13] } });
     add({ id: 'efill', type: 'fill', source: 'e', minzoom: 15, paint: { 'fill-color': '#fb923c', 'fill-opacity': ['case', sel, 0.22, 0] } });
     add({ id: 'cline', type: 'line', source: 'c', paint: { 'line-color': ['case', hov, '#fde68a', '#e2e8f0'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, .45, 16, .9], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, ['case', hov, 2, .5], 16, ['case', hov, 2.6, 1.1], 18, ['case', hov, 3, 1.7]] } });
@@ -97,6 +96,7 @@ function initMap() {
     add({ id: 'rtrack', type: 'line', source: 'roads', filter: ['==', ['get', 'hw'], 'track'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#22c55e', 'line-opacity': .55, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, .6, 18, 2], 'line-dasharray': [2, 1.5] } });
     add({ id: 'rglow', type: 'line', source: 'roads', filter: ['any', main, loc], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rcol, 'line-width': rz(5, 22, 3, 14), 'line-blur': rz(4, 14, 3, 10), 'line-opacity': .5 } });
     add({ id: 'rcore', type: 'line', source: 'roads', filter: ['any', main, loc], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rcol, 'line-width': rz(1.6, 5, 1, 3.2), 'line-opacity': .95 } });
+    add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#05070a', 'fill-opacity': 0.62 } });
     add({ id: 'kuglow', type: 'line', source: 'ku', paint: { 'line-color': '#2dd4bf', 'line-width': 10, 'line-blur': 8, 'line-opacity': .45 } });
     add({ id: 'kuline', type: 'line', source: 'ku', paint: { 'line-color': '#5eead4', 'line-width': 1.6 } });
     for (const s of ['c', 'e']) {

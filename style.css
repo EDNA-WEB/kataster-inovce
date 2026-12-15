@@ -136,3 +136,6 @@ body.has-insp .ctl{right:380px}
   .measbox{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 102px)}
   .toast{top:auto;bottom:24px}
 }
+
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
