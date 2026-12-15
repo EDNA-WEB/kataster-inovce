@@ -1,0 +1,36 @@
+name: Nočná aktualizácia katastra
+
+on:
+  schedule:
+    - cron: '17 2 * * *'   # 03:17 SK zimný čas (mimo špičky)
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kataster-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pomalé stiahnutie dát a porovnanie zmien
+        run: node scripts/update-data.mjs
+      - name: Uložiť zmeny
+        run: |
+          git config user.name "kataster-bot"
+          git config user.email "kataster-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Bez zmien"; exit 0; fi
+          git commit -m "Dáta katastra $(date -u +%Y-%m-%d)"
+          git push

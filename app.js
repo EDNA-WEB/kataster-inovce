@@ -1,0 +1,384 @@
+/* Kataster Inovce · Developed by Matúš Bereš */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const KU = '821284', BOUNDS = [22.3235, 48.8075, 22.385, 48.841];
+const mobile = () => innerWidth <= 760;
+
+/* ---------- ikony ---------- */
+const IC = {
+  layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',nav:'<path d="m12 2 7 19-7-4-7 4 7-19Z"/>',loc:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  ruler:'<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',ext:'<path d="M14 3h7v7M10 14 21 3M21 14v7H3V3h7"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/>',
+  img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',grid:'<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  dash:'<path d="M3 12h3M10 12h4M18 12h3"/>',bound:'<path d="M4 6 9 3l7 3 4 5-3 8-8 2-5-6Z"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',road:'<path d="M4 20 10 4M20 20 14 4M12 6v2M12 11v2M12 16v2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>'
+};
+const I = (n, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+$$('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ico, +(e.dataset.s || 17), e.dataset.c || 'currentColor')));
+
+/* ---------- pomocné ---------- */
+const DR = {7:['Lesný pozemok','#2f8f5f'],6:['Trvalý trávny porast','#5fb87a'],9:['Zastavaná plocha a nádvorie','#ef7b5b'],1:['Orná pôda','#e3b341'],10:['Ostatná plocha','#8b97a3'],4:['Záhrada','#a3d977'],8:['Vodná plocha','#3ea6f0'],2:['Chmeľnica','#b5c95a'],3:['Vinica','#9b6bd6'],5:['Ovocný sad','#c4e06a']};
+const nf = (x, d = 0) => (+x).toLocaleString('sk-SK', { maximumFractionDigits: d, minimumFractionDigits: d });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const key = (r, l) => `${r} ${l}`;
+const toast = (t, ms = 2200) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, ms); };
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Uloženie sa nepodarilo'); } }
+};
+let notes = store.get('ki-notes', {}), stars = store.get('ki-stars', []);
+const ring = g => g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0];
+const pip = (pt, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) ins = !ins; } return ins; };
+const K = lat => ({ kx: 111320 * Math.cos(lat * Math.PI / 180), ky: 110540 });
+const perim = r => { const { kx, ky } = K(r[0][1]); let p = 0; for (let i = 1; i < r.length; i++) p += Math.hypot((r[i][0] - r[i - 1][0]) * kx, (r[i][1] - r[i - 1][1]) * ky); return p; };
+const areaM = r => { const { kx, ky } = K(r[0][1]); let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] * kx) * (r[i][1] * ky) - (r[i][0] * kx) * (r[j][1] * ky); return Math.abs(a / 2); };
+proj4.defs('SJTSK', '+proj=krovak +lat_0=49.5 +lon_0=24.8333333333333 +alpha=30.2881397527778 +k=0.9999 +x_0=0 +y_0=0 +ellps=bessel +towgs84=485.021,169.465,483.839,7.786342,4.397554,4.102655,0 +units=m +no_defs');
+const sj = (lon, lat) => { const p = proj4('WGS84', 'SJTSK', [lon, lat]); return `${nf(-p[1], 2)}  ${nf(-p[0], 2)}`; };
+
+/* ---------- dáta ---------- */
+const get = async n => { const r = await fetch('data/' + n, { cache: 'no-cache' }); if (!r.ok) throw new Error(n); return r.json(); };
+const S = { off: new Set(), layers: { c: true, e: true, roads: true, ku: true, lab: true }, sel: null, hov: null, meas: null };
+
+async function boot() {
+  let C, E, A, KUfc, R, CH, M;
+  try {
+    [C, E, A, KUfc] = await Promise.all([get('parcels-c.json'), get('parcels-e.json'), get('attrs.json'), get('ku.json')]);
+    [R, CH, M] = await Promise.all([get('roads.json').catch(() => ({ type: 'FeatureCollection', features: [] })), get('changes.json').catch(() => []), get('meta.json').catch(() => ({}))]);
+  } catch (e) {
+    $('#ld').innerHTML = '<span>Dáta katastra sa ešte pripravujú.<br>Prvé pomalé stiahnutie trvá asi 20 minút – skús to neskôr.</span>';
+    return;
+  }
+  C.features.forEach((f, i) => { f.id = i; const a = A[f.properties.l] || {}; f.properties.d = a.d || 0; f.properties.z = a.z || 0; });
+  E.features.forEach((f, i) => { f.id = i; });
+  Object.assign(S, { C, E, A, KU: KUfc, R, CH, M });
+  S.byC = new Map(C.features.map(f => [f.properties.l, f])); S.byE = new Map(E.features.map(f => [f.properties.l, f]));
+  $('#upd').textContent = M.updated ? new Date(M.updated).toLocaleDateString('sk-SK') : '—';
+  initMap();
+}
+
+/* ---------- mapa ---------- */
+let map;
+const tiles = s => [`https://zbgis.skgeodesy.sk/zbgis/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`];
+function initMap() {
+  const holes = S.KU.features.flatMap(f => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]).map(p => p[0]));
+  const mask = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]], ...holes] } };
+  map = new maplibregl.Map({
+    container: 'map', attributionControl: false, maxZoom: 20.5, minZoom: 11, dragRotate: true, pitchWithRotate: false,
+    style: { version: 8, glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+      sources: {
+        orto: { type: 'raster', tiles: tiles('Ortofoto'), tileSize: 256, maxzoom: 20 },
+        mapa: { type: 'raster', tiles: tiles('ZBGIS'), tileSize: 256, maxzoom: 19 },
+        c: { type: 'geojson', data: S.C }, e: { type: 'geojson', data: S.E }, ku: { type: 'geojson', data: S.KU },
+        mask: { type: 'geojson', data: mask }, roads: { type: 'geojson', data: S.R }, meas: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#07090c' } },
+        { id: 'orto', type: 'raster', source: 'orto', paint: { 'raster-saturation': -0.78, 'raster-brightness-max': 0.4, 'raster-contrast': 0.12 } },
+        { id: 'mapa', type: 'raster', source: 'mapa', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.9, 'raster-brightness-max': 0.35, 'raster-contrast': 0.2 } }
+      ] },
+    bounds: BOUNDS, fitBoundsOptions: { padding: pad() }
+  });
+  const col = ['match', ['get', 'd']]; for (const k in DR) col.push(+k, DR[k][1]); col.push('#8b97a3');
+  const hov = ['boolean', ['feature-state', 'hov'], false], sel = ['boolean', ['feature-state', 'sel'], false];
+  const main = ['in', ['get', 'hw'], ['literal', ['secondary', 'tertiary', 'primary', 'trunk']]], loc = ['in', ['get', 'hw'], ['literal', ['residential', 'unclassified', 'service', 'living_street']]];
+  const rz = (a1, a2, b1, b2) => ['interpolate', ['linear'], ['zoom'], 12, ['case', main, a1, b1], 18, ['case', main, a2, b2]];
+  const rcol = ['match', ['get', 'hw'], ['secondary', 'tertiary', 'primary', 'trunk'], '#facc15', ['residential', 'unclassified', 'service', 'living_street'], '#4ade80', '#22c55e'];
+  map.on('load', () => {
+    const add = l => map.addLayer(l);
+    add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#05070a', 'fill-opacity': 0.62 } });
+    add({ id: 'cfill', type: 'fill', source: 'c', paint: { 'fill-color': col, 'fill-opacity': ['case', sel, 0.32, hov, 0.28, 0.13] } });
+    add({ id: 'efill', type: 'fill', source: 'e', minzoom: 15, paint: { 'fill-color': '#fb923c', 'fill-opacity': ['case', sel, 0.22, 0] } });
+    add({ id: 'cline', type: 'line', source: 'c', paint: { 'line-color': ['case', hov, '#fde68a', '#e2e8f0'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, .45, 16, .9], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, ['case', hov, 2, .5], 16, ['case', hov, 2.6, 1.1], 18, ['case', hov, 3, 1.7]] } });
+    add({ id: 'eline', type: 'line', source: 'e', minzoom: 15, paint: { 'line-color': ['case', hov, '#fed7aa', '#fb923c'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, .6], 'line-width': ['case', hov, 2.2, .9], 'line-dasharray': [3, 2] } });
+    add({ id: 'rtrack', type: 'line', source: 'roads', filter: ['==', ['get', 'hw'], 'track'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#22c55e', 'line-opacity': .55, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, .6, 18, 2], 'line-dasharray': [2, 1.5] } });
+    add({ id: 'rglow', type: 'line', source: 'roads', filter: ['any', main, loc], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rcol, 'line-width': rz(5, 22, 3, 14), 'line-blur': rz(4, 14, 3, 10), 'line-opacity': .5 } });
+    add({ id: 'rcore', type: 'line', source: 'roads', filter: ['any', main, loc], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rcol, 'line-width': rz(1.6, 5, 1, 3.2), 'line-opacity': .95 } });
+    add({ id: 'kuglow', type: 'line', source: 'ku', paint: { 'line-color': '#2dd4bf', 'line-width': 10, 'line-blur': 8, 'line-opacity': .45 } });
+    add({ id: 'kuline', type: 'line', source: 'ku', paint: { 'line-color': '#5eead4', 'line-width': 1.6 } });
+    for (const s of ['c', 'e']) {
+      add({ id: s + 'selglow', type: 'line', source: s, paint: { 'line-color': '#f0abfc', 'line-width': 14, 'line-blur': 9, 'line-opacity': ['case', sel, .85, 0] } });
+      add({ id: s + 'selline', type: 'line', source: s, paint: { 'line-color': '#e879f9', 'line-width': 3, 'line-opacity': ['case', sel, 1, 0] } });
+    }
+    add({ id: 'clab', type: 'symbol', source: 'c', minzoom: 15.5, layout: { 'text-field': ['get', 'l'], 'text-font': ['Open Sans Semibold'], 'text-size': 11.5 }, paint: { 'text-color': '#f0f6fc', 'text-halo-color': 'rgba(5,7,10,.85)', 'text-halo-width': 1.5 } });
+    add({ id: 'elab', type: 'symbol', source: 'e', minzoom: 17, layout: { 'text-field': ['concat', 'E ', ['get', 'l']], 'text-font': ['Open Sans Semibold'], 'text-size': 10.5, 'text-offset': [0, 1.25] }, paint: { 'text-color': '#fdba74', 'text-halo-color': 'rgba(5,7,10,.9)', 'text-halo-width': 1.4 } });
+    add({ id: 'measfill', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#e879f9', 'fill-opacity': .15 } });
+    add({ id: 'measline', type: 'line', source: 'meas', filter: ['!=', '$type', 'Point'], paint: { 'line-color': '#e879f9', 'line-width': 2, 'line-dasharray': [2, 1] } });
+    add({ id: 'measpt', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 4.5, 'circle-color': '#07090c', 'circle-stroke-color': '#e879f9', 'circle-stroke-width': 2 } });
+    const ld = $('#ld'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 400);
+    fromHash();
+  });
+  map.on('move', () => upd(map.getCenter()));
+  map.on('mousemove', e => upd(e.lngLat));
+  map.once('idle', () => upd(map.getCenter()));
+  map.on('mousemove', e => { if (S.meas) return; const f = hit(e.point); setHov(f, e.point); });
+  map.on('mouseout', () => setHov(null));
+  map.on('click', e => {
+    if (S.meas) return measAdd(e.lngLat);
+    const f = hit(e.point);
+    if (f) select(f.source === 'c' ? 'C' : 'E', f.properties.l, false); else if (mobile()) { closeInsp(); document.body.classList.remove('panel'); }
+  });
+  map.on('rotate', () => { $('#north svg').style.transform = `rotate(${-map.getBearing()}deg)`; });
+  buildUI();
+}
+const pad = () => mobile() ? { left: 20, right: 20, top: 120, bottom: 40 } : { left: 420, right: 40, top: 80, bottom: 70 };
+function hit(pt) {
+  const box = [[pt.x - 2, pt.y - 2], [pt.x + 2, pt.y + 2]];
+  const layers = [S.layers.c && 'cfill', S.layers.e && map.getZoom() >= 15 && 'efill'].filter(Boolean);
+  const fs = map.queryRenderedFeatures(box, { layers });
+  // pri zapnutých oboch vrstvách má prednosť C, E len ak C nie je
+  return fs.find(f => f.source === 'c') || fs.find(f => f.source === 'e') || null;
+}
+function setHov(f, pt) {
+  const tip = $('#tip');
+  if (S.hov) map.setFeatureState(S.hov, { hov: false });
+  if (!f) { S.hov = null; tip.style.display = 'none'; map.getCanvas().style.cursor = S.meas ? 'crosshair' : ''; return; }
+  S.hov = { source: f.source, id: f.id }; map.setFeatureState(S.hov, { hov: true }); map.getCanvas().style.cursor = 'pointer';
+  if (mobile()) return;
+  const p = f.properties, d = f.source === 'c' ? (DR[p.d] || ['—', '#888']) : ['Register E', '#fb923c'];
+  tip.innerHTML = `<span class="mono" style="font-weight:600">${f.source === 'c' ? 'C' : 'E'} ${esc(p.l)}</span> <span style="color:#8b949e">·</span> <span style="color:${d[1]}">●</span> ${d[0]} <span style="color:#8b949e">·</span> <span class="mono">${p.a ? nf(p.a) + ' m²' : '—'}</span>`;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, x = pt.x + 14 + w > innerWidth - (document.body.classList.contains('has-insp') ? 380 : 20) ? pt.x - w - 14 : pt.x + 14;
+  tip.style.left = x + 'px'; tip.style.top = pt.y + 14 + 'px';
+}
+function upd(ll) {
+  $('#sj').textContent = sj(ll.lng, ll.lat); $('#wg').textContent = `${ll.lat.toFixed(6)}° ${ll.lng.toFixed(6)}°`; $('#zm').textContent = map.getZoom().toFixed(1);
+  const mpp = 156543.03 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** map.getZoom();
+  const m = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(n => n / mpp >= 60) || 5000;
+  $('#sc').innerHTML = `<span style="display:inline-block;width:${Math.round(m / mpp)}px;height:6px;border:1.5px solid #8b949e;border-top:0"></span><b>${m >= 1000 ? m / 1000 + ' km' : m + ' m'}</b>`;
+}
+
+/* ---------- UI ---------- */
+function buildUI() {
+  $$('.rail [data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+  $$('#base span').forEach(s => s.onclick = () => base(s.dataset.b));
+  $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
+  $('#north').onclick = () => map.easeTo({ bearing: 0 });
+  $('#fit').onclick = () => map.fitBounds(BOUNDS, { padding: pad() });
+  $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
+  initSearch();
+  // mobilné čipy
+  $('#chips').innerHTML = [['p', 'Prehľad', I('layers', 14)], ['roads', 'Cesty', '<span style="width:8px;height:8px;border-radius:50%;background:#facc15"></span>'], ['e', 'Parcely E', '<span style="width:8px;height:8px;border-radius:2px;border:1.5px dashed #fb923c"></span>'], ['z', 'Zmeny', ''], ['m', 'Moje', I('star', 13)]]
+    .map(([k, t, i]) => `<span class="chp gl${(k === 'roads' || k === 'e') ? ' on' : ''}" data-k="${k}">${i}${t}${k === 'z' ? ` <span class="cz" style="background:#f97316;color:#fff;border-radius:999px;font-size:10px;padding:0 6px">${recentCount()}</span>` : ''}</span>`).join('');
+  $$('#chips .chp').forEach(c => c.onclick = () => {
+    const k = c.dataset.k;
+    if (k === 'roads' || k === 'e') { toggleLayer(k); c.classList.toggle('on', S.layers[k]); return; }
+    closeInsp(); tab(k); document.body.classList.add('panel');
+  });
+  addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); }
+    if (e.key === 'Escape') { if (S.meas) measStop(); else closeInsp(); }
+  });
+  addEventListener('hashchange', fromHash);
+  addEventListener('resize', () => map.resize());
+  $('#dotz').hidden = !recentCount();
+  tab('p');
+}
+const recentCount = () => (S.CH || []).filter(c => (Date.now() - new Date(c.date)) < 7 * 864e5).length;
+
+function base(b) {
+  $$('#base span').forEach(s => s.classList.toggle('on', s.dataset.b === b));
+  map.setLayoutProperty('orto', 'visibility', b === 'orto' ? 'visible' : 'none');
+  map.setLayoutProperty('mapa', 'visibility', b === 'mapa' ? 'visible' : 'none');
+}
+function toggleLayer(k) {
+  S.layers[k] = !S.layers[k]; const v = S.layers[k] ? 'visible' : 'none';
+  const ids = { c: ['cfill', 'cline', 'clab', 'cselglow', 'cselline'], e: ['efill', 'eline', 'elab', 'eselglow', 'eselline'], roads: ['rtrack', 'rglow', 'rcore'], ku: ['kuglow', 'kuline', 'mask'], lab: ['clab', 'elab'], orto: ['orto'] }[k];
+  ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+  $$(`[data-ly="${k}"] .tg`).forEach(t => t.classList.toggle('on', S.layers[k]));
+}
+function druhFilter() {
+  const f = S.off.size ? ['!', ['in', ['get', 'd'], ['literal', [...S.off]]]] : null;
+  ['cfill', 'cline', 'clab'].forEach(l => map.setFilter(l, f));
+}
+
+function tab(t) {
+  S.tab = t;
+  $$('.rail [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  const L = $('#left');
+  if (t === 'p') {
+    const st = {}; let tot = 0;
+    for (const f of S.C.features) { const d = f.properties.d; (st[d] ||= { n: 0, a: 0 }); st[d].n++; st[d].a += f.properties.a || 0; tot += f.properties.a || 0; }
+    const ord = Object.keys(st).filter(k => DR[k]).sort((a, b) => st[b].a - st[a].a);
+    S.layers.orto ??= true;
+    const ly = (k, ic, t, sub, on) => `<div class="ly" data-ly="${k}">${ic}<div>${t}<div class="sub mono">${sub}</div></div><span class="tg${on ? ' on' : ''}"></span></div>`;
+    L.innerHTML = `<div class="ph">${I('layers', 16, '#2dd4bf')}<h3>Prehľad územia</h3><span class="chip mono">C · E</span></div><div class="lscroll">
+      <div class="sec"><div class="kp">
+        <div class="k"><div class="v">${nf(S.C.features.length)}</div><div class="l">Parcely registra C</div></div>
+        <div class="k"><div class="v">${nf(S.E.features.length)}</div><div class="l">Parcely registra E</div></div>
+        <div class="k"><div class="v">${nf(tot / 1e6, 2)}<small>km²</small></div><div class="l">Výmera parciel C</div></div>
+        <div class="k"><div class="v">${nf((st[9]?.a || 0) / 1e4, 1)}<small>ha</small></div><div class="l">Zastavané plochy</div></div></div></div>
+      <div class="sec"><div class="cap"><span>Druh pozemku</span><span class="mono">% plochy</span></div>
+        <div class="stk">${ord.map(k => `<i style="flex:${st[k].a};background:${DR[k][1]}"></i>`).join('')}</div>
+        ${ord.map(k => `<div class="lu${S.off.has(+k) ? ' off' : ''}" data-d="${k}"><span class="s" style="background:${DR[k][1]}"></span>${k == 9 ? 'Zastavaná plocha' : DR[k][0]}<span class="n">${st[k].n}</span><span class="p">${nf(st[k].a / tot * 100, 1)}</span></div>`).join('')}</div>
+      <div class="sec"><div class="cap"><span>Vrstvy</span><span>6</span></div>
+        ${ly('orto', `<span class="ic">${I('img', 14)}</span>`, 'Ortofoto', 'GKÚ · NLC · stlmené', S.layers.orto)}
+        ${ly('ku', `<span class="ic" style="border-color:rgba(45,212,191,.5)">${I('bound', 14, '#2dd4bf')}</span>`, 'Hranica k.ú.', 'ÚGKK · CadastralZoning', S.layers.ku)}
+        ${ly('roads', `<span class="ic" style="border-color:rgba(250,204,21,.5)">${I('road', 14, '#facc15')}</span>`, 'Cesty', 'OSM · hlavné · miestne · poľné', S.layers.roads)}
+        ${ly('c', `<span class="ic">${I('grid', 14)}</span>`, 'Parcely C', `${S.C.features.length} prvkov · druh pozemku`, S.layers.c)}
+        ${ly('e', `<span class="ic" style="border-style:dashed;border-color:rgba(251,146,60,.6)">${I('dash', 14, '#fb923c')}</span>`, 'Parcely E', `${nf(S.E.features.length)} prvkov · od priblíženia`, S.layers.e)}
+        ${ly('lab', `<span class="ic">${I('tag', 14)}</span>`, 'Popisky parciel', 'čísla parciel', S.layers.lab)}</div></div>`;
+    $$('#left .lu').forEach(r => r.onclick = () => { const d = +r.dataset.d; S.off.has(d) ? S.off.delete(d) : S.off.add(d); r.classList.toggle('off'); druhFilter(); });
+    $$('#left [data-ly]').forEach(r => r.onclick = () => { S.layers[r.dataset.ly] ??= true; toggleLayer(r.dataset.ly); $$(`#chips [data-k="${r.dataset.ly}"]`).forEach(c => c.classList.toggle('on', S.layers[r.dataset.ly])); });
+  }
+  if (t === 'z') {
+    const T = { lv: ['⇄', '#fee2e2', '#b91c1c', 'Zmena na liste vlastníctva'], new: ['＋', '#dcfce7', '#15803d', 'Nová parcela'], gone: ['–', '#e5e7eb', '#374151', 'Parcela zanikla'], area: ['▣', '#fef3c7', '#a16207', 'Zmena výmery'], druh: ['◐', '#e0f2fe', '#0369a1', 'Zmena druhu pozemku'] };
+    const list = (S.CH || []).slice(0, 200);
+    L.innerHTML = `<div class="ph">${I('bell', 16, '#2dd4bf')}<h3>Zmeny v katastri</h3><span class="chip mono">${list.length}</span></div><div class="lscroll">
+      <div class="sec"><div class="note"><b>Sledovanie je zapnuté.</b> Každú noc pomaly porovnám všetkých ${nf(S.C.features.length)} parciel C a ${nf(S.E.features.length)} parciel E s predchádzajúcim dňom.${S.M.updated ? `<br>Posledná kontrola: <span class="mono">${new Date(S.M.updated).toLocaleString('sk-SK')}</span>` : ''}</div></div>
+      <div class="sec">${list.length ? list.map(c => { const t = T[c.t] || ['•', '#eee', '#333', c.t]; const det = c.t === 'area' ? `${nf(c.from)} → ${nf(c.to)} m²` : c.t === 'druh' ? `${(DR[c.from] || ['?'])[0]} → ${(DR[c.to] || ['?'])[0]}` : c.t === 'lv' ? 'Over nového vlastníka v ZBGIS' : c.t === 'new' && c.to ? nf(c.to) + ' m²' : '';
+        return `<div class="chg" data-r="${c.r}" data-l="${esc(c.l)}"><div class="ic" style="background:${t[1]};color:${t[2]}">${t[0]}</div><div><b class="mono">${c.r} ${esc(c.l)}</b> · ${t[3]}<br><span style="color:#8b949e">${esc(det)}</span></div><span class="d">${new Date(c.date).toLocaleDateString('sk-SK')}</span></div>`; }).join('')
+        : `<div class="empty">${I('bell', 26, '#6e7681')}<b>Zatiaľ žiadne zmeny</b>Prvé porovnanie prebehne nasledujúcu noc. Nové zmeny sa objavia tu a na mape.</div>`}</div></div>`;
+    $$('#left .chg').forEach(c => c.onclick = () => select(c.dataset.r, c.dataset.l, true));
+  }
+  if (t === 'm') {
+    const ks = [...new Set([...stars, ...Object.keys(notes)])];
+    L.innerHTML = `<div class="ph">${I('star', 16, '#2dd4bf')}<h3>Moje parcely</h3><span class="chip mono">${ks.length}</span></div><div class="lscroll"><div class="sec">
+      ${ks.length ? ks.map(k => { const [r, l] = [k.slice(0, 1), k.slice(2)]; const n = notes[k]; const own = n?.owners?.filter(o => o.name).map(o => o.name).join(', ');
+        return `<div class="myp" data-r="${r}" data-l="${esc(l)}"><span class="mono">${r} ${esc(l)}</span><div><span>${stars.includes(k) ? '★ ' : ''}${own ? esc(own) : '<span style="color:#8b949e">bez vlastníkov</span>'}</span><small>${esc(n?.note || '')}</small></div></div>`; }).join('')
+        : `<div class="empty">${I('star', 26, '#6e7681')}<b>Zatiaľ žiadne parcely</b>Klikni na parcelu na mape a daj ☆ Sledovať alebo Doplniť ručne.</div>`}
+      <div style="font-size:11.5px;color:#6e7681;margin-top:12px;line-height:1.5">Ručne doplnené údaje sa zatiaľ ukladajú v tomto zariadení.</div></div></div>`;
+    $$('#left .myp').forEach(c => c.onclick = () => select(c.dataset.r, c.dataset.l, true));
+  }
+}
+
+/* ---------- výber parcely ---------- */
+function select(r, l, fly = true, edit = false) {
+  const f = (r === 'C' ? S.byC : S.byE).get(l); if (!f) return toast(`Parcela ${r} ${l} neexistuje`);
+  if (S.sel) map.setFeatureState(S.sel, { sel: false });
+  S.sel = { source: r.toLowerCase(), id: f.id }; map.setFeatureState(S.sel, { sel: true });
+  S.cur = { r, l, f };
+  document.body.classList.remove('panel');
+  if (location.hash !== `#${r}-${encodeURIComponent(l)}`) history.replaceState(null, '', `#${r}-${encodeURIComponent(l)}`);
+  if (r === 'E' && !S.layers.e) toggleLayer('e');
+  renderInsp(edit);
+  if (fly) {
+    const b = new maplibregl.LngLatBounds(); ring(f.geometry).forEach(q => b.extend(q));
+    map.fitBounds(b, { padding: mobile() ? { left: 40, right: 40, top: 130, bottom: innerHeight * 0.58 } : { left: 440, right: 420, top: 140, bottom: 120 }, maxZoom: 18.2, duration: 700 });
+  }
+}
+function closeInsp() {
+  if (S.sel) map.setFeatureState(S.sel, { sel: false }); S.sel = null; S.cur = null;
+  $('#insp').hidden = true; document.body.classList.remove('has-insp');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+}
+function fromHash() { const m = decodeURIComponent(location.hash.slice(1)).match(/^([CE])-(.+)$/); if (m && map?.loaded()) select(m[1], m[2], true); }
+
+function renderInsp(edit) {
+  const { r, l, f } = S.cur, p = f.properties, k = key(r, l), n = notes[k];
+  const d = r === 'C' ? (DR[p.d] || ['Druh neznámy', '#8b97a3']) : ['Register E · pôvodná parcela', '#fb923c'];
+  const rg = ring(f.geometry), per = perim(rg), area = p.a ?? Math.round(areaM(rg));
+  const { kx, ky } = K(rg[0][1]); const xs = rg.map(q => q[0] * kx), ys = rg.map(q => q[1] * ky);
+  const mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys), w = mxx - mnx, h = mxy - mny, sc = Math.min(280 / w, 84 / h);
+  const pts = rg.map((q, i) => `${(162 + (xs[i] - (mnx + mxx) / 2) * sc).toFixed(1)},${(52 - (ys[i] - (mny + mxy) / 2) * sc).toFixed(1)}`).join(' ');
+  // prekryv C ↔ E
+  const other = r === 'C' ? S.E.features.filter(x => pip(x.properties.p, rg) || pip(p.p, ring(x.geometry))) : S.C.features.filter(x => pip(x.properties.p, rg) || pip(p.p, ring(x.geometry)));
+  const lastCh = (S.CH || []).find(c => c.r === r && c.l === l);
+  const zb = `https://zbgis.skgeodesy.sk/mapka/sk/kataster/identification/point/${p.p[1].toFixed(6)},${p.p[0].toFixed(6)}?pos=${p.p[1].toFixed(6)},${p.p[0].toFixed(6)},19`;
+  const ownView = n && (n.owners?.some(o => o.name) || n.note || n.contact || n.lv)
+    ? `${(n.owners || []).filter(o => o.name).map(o => `<div class="orow"><b>${esc(o.name)}</b><span class="mono">${esc(o.share || '')}</span></div>`).join('')}
+       ${n.lv ? `<div class="orow"><span>List vlastníctva</span><b class="mono">${esc(n.lv)}</b></div>` : ''}${n.contact ? `<div class="orow"><span>Kontakt</span><b>${esc(n.contact)}</b></div>` : ''}
+       ${n.note ? `<div class="onote">${esc(n.note)}</div>` : ''}${n.verified ? `<div class="orow"><span>Overené v ZBGIS</span><span class="mono">${esc(n.verified)}</span></div>` : ''}
+       ${lastCh?.t === 'lv' && n.saved && lastCh.date > n.saved ? `<div class="orow" style="color:#fdba74">⚠ Od zápisu sa zmenil list vlastníctva – over vlastníkov.</div>` : ''}
+       <div class="bt"><button class="btn" id="oedit">${I('edit', 14)}Upraviť</button><a class="btn" href="${zb}" target="_blank" rel="noopener">${I('ext', 14)}Overiť v ZBGIS</a></div>`
+    : `<div class="em">Zatiaľ nedoplnené. Over vlastníkov v ZBGIS a zapíš ich sem – uložia sa len v tvojej appke.</div>
+       <div class="bt"><button class="btn p" id="oedit">${I('edit', 14, '#04201c')}Doplniť ručne</button><a class="btn" href="${zb}" target="_blank" rel="noopener">${I('ext', 14)}Overiť v ZBGIS</a></div>`;
+  const owners = (n?.owners?.length ? n.owners : [{ name: '', share: '' }]);
+  const ownEdit = `<div class="f" id="oform">
+      <label>Vlastníci a podiely</label><div id="orows">${owners.map(o => `<div class="two"><input class="in on" placeholder="Meno a priezvisko / firma" value="${esc(o.name)}"><input class="in os mono" placeholder="1/1" value="${esc(o.share)}"><button class="x" title="Odstrániť">×</button></div>`).join('')}</div>
+      <a href="#" class="add" id="oadd">＋ Pridať spoluvlastníka</a>
+      <label>Číslo listu vlastníctva</label><input class="in mono" id="olv" placeholder="napr. 412" value="${esc(n?.lv)}">
+      <label>Kontakt</label><input class="in" id="ocontact" placeholder="Telefón alebo e-mail" value="${esc(n?.contact)}">
+      <label>Poznámka</label><textarea class="in" id="onote" placeholder="Napr. zákazka – zateplenie, dohodnuté na jar">${esc(n?.note)}</textarea>
+      <label>Overené v ZBGIS dňa</label><input class="in mono" id="over" value="${esc(n?.verified || new Date().toLocaleDateString('sk-SK'))}"></div>
+      <div class="bt"><button class="btn" id="ocancel">Zrušiť</button><button class="btn p" id="osave">Uložiť</button></div>
+      ${n ? `<div class="bt" style="padding-top:0;grid-template-columns:1fr"><button class="btn dg" id="odel">${I('trash', 14)}Vymazať zápis</button></div>` : ''}`;
+  const starred = stars.includes(k);
+  const insp = $('#insp');
+  insp.innerHTML = `<div class="ih"><div><div class="t">Parcela registra ${r}</div><div class="id"><em>${r}</em> ${esc(l)}</div><span class="tagx" style="color:${d[1]};border-color:${d[1]}55;background:${d[1]}14"><span style="width:7px;height:7px;border-radius:2px;background:${d[1]}"></span>${d[0]}</span></div>
+    <div class="ib"><button id="istar" class="${starred ? 'on' : ''}" title="Sledovať">${I('star', 15, starred ? '#facc15' : 'currentColor')}</button><button id="ishare" title="Kopírovať odkaz">${I('share', 15)}</button><button id="iclose" title="Zavrieť">${I('x', 15)}</button></div></div>
+    <div class="shape"><svg width="324" height="104" style="position:absolute;inset:0"><polygon points="${pts}" fill="${d[1]}33" stroke="#e879f9" stroke-width="1.6"/></svg><span class="lbl" style="left:10px;top:8px">${nf(w, 1)} × ${nf(h, 1)} m</span><span class="lbl" style="right:10px;bottom:8px">${rg.length - 1} lomových bodov</span></div>
+    <div class="grid"><div><div class="l">Výmera</div><div class="v">${nf(area)} m²</div></div><div><div class="l">Obvod</div><div class="v">${nf(per, 1)} m</div></div>
+      ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>` : ''}
+      <div class="w sj"><div class="l">Definičný bod · S-JTSK (X Y)</div><div class="v">${sj(p.p[0], p.p[1])}</div></div>
+      <div class="w"><div class="l">${r === 'C' ? 'Pôvodné parcely E pod parcelou' : 'Parcely C na tejto parcele'}</div><div>${other.length ? other.slice(0, 24).map(x => `<span class="eb${r === 'E' ? ' c' : ''}" data-r="${r === 'C' ? 'E' : 'C'}" data-l="${esc(x.properties.l)}">${r === 'C' ? 'E' : 'C'} ${esc(x.properties.l)}</span>`).join('') + (other.length > 24 ? ` <span class="mono" style="color:#6e7681">+${other.length - 24}</span>` : '') : '<span class="v" style="color:#6e7681">žiadne</span>'}</div></div></div>
+    <div class="own"><div class="oh">${I('user', 15)}Vlastníci<span class="chip">ručne doplnené</span></div>${edit ? ownEdit : ownView}</div>
+    <div class="tl"><span class="d${lastCh ? ' w' : ''}"></span>${lastCh ? `Posledná zmena: ${({ lv: 'list vlastníctva', new: 'nová parcela', area: 'výmera', druh: 'druh pozemku', gone: 'zánik' })[lastCh.t] || lastCh.t}` : 'Sledované · bez zmeny od spustenia'}<span class="mono" style="margin-left:auto;color:#6e7681">${lastCh ? new Date(lastCh.date).toLocaleDateString('sk-SK') : (S.M.updated ? new Date(S.M.updated).toLocaleDateString('sk-SK') : '')}</span></div>`;
+  insp.hidden = false; document.body.classList.add('has-insp'); if (!edit) insp.scrollTop = 0;
+  $('#iclose').onclick = closeInsp;
+  $('#istar').onclick = () => { stars = starred ? stars.filter(x => x !== k) : [...stars, k]; store.set('ki-stars', stars); renderInsp(false); if (S.tab === 'm') tab('m'); toast(starred ? 'Parcela už nie je sledovaná' : 'Parcela pridaná do Moje parcely'); };
+  $('#ishare').onclick = async () => { const u = location.origin + location.pathname + `#${r}-${encodeURIComponent(l)}`; try { await navigator.clipboard.writeText(u); toast('Odkaz skopírovaný'); } catch { prompt('Odkaz na parcelu:', u); } };
+  $$('#insp .eb').forEach(b => b.onclick = () => select(b.dataset.r, b.dataset.l, true));
+  $('#oedit') && ($('#oedit').onclick = () => { renderInsp(true); setTimeout(() => $('#oform .on')?.focus(), 50); });
+  if (edit) {
+    const bindX = () => $$('#orows .x').forEach(x => x.onclick = () => { if ($$('#orows .two').length > 1) x.parentElement.remove(); else x.parentElement.querySelectorAll('input').forEach(i => i.value = ''); });
+    bindX();
+    $('#oadd').onclick = e => { e.preventDefault(); $('#orows').insertAdjacentHTML('beforeend', `<div class="two"><input class="in on" placeholder="Ďalší spoluvlastník"><input class="in os mono" placeholder="1/2"><button class="x">×</button></div>`); bindX(); };
+    $('#ocancel').onclick = () => renderInsp(false);
+    $('#osave').onclick = () => {
+      const owners = $$('#orows .two').map(r => ({ name: r.querySelector('.on').value.trim(), share: r.querySelector('.os').value.trim() })).filter(o => o.name || o.share);
+      notes[k] = { owners, lv: $('#olv').value.trim(), contact: $('#ocontact').value.trim(), note: $('#onote').value.trim(), verified: $('#over').value.trim(), saved: new Date().toISOString().slice(0, 10) };
+      store.set('ki-notes', notes); renderInsp(false); if (S.tab === 'm') tab('m'); toast('Uložené');
+    };
+    $('#odel') && ($('#odel').onclick = () => { if (confirm('Vymazať ručne zapísané údaje k tejto parcele?')) { delete notes[k]; store.set('ki-notes', notes); renderInsp(false); if (S.tab === 'm') tab('m'); } });
+  }
+}
+
+/* ---------- vyhľadávanie ---------- */
+function initSearch() {
+  const q = $('#q'), box = $('#sres'); let res = [], ix = 0;
+  const run = () => {
+    const v = q.value.trim().toUpperCase().replace(/\s+/g, ' '); if (!v) { box.hidden = true; return; }
+    const m = v.match(/^([CE])\s*(.*)$/); const reg = m ? [m[1]] : ['C', 'E']; const t = (m ? m[2] : v).trim();
+    res = [];
+    for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
+    res.sort((a, b) => (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
+    res = res.slice(0, 12); ix = 0;
+    box.innerHTML = res.length ? res.map((x, i) => `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
+    box.hidden = false;
+    $$('#sres [data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); pick(+d.dataset.i); });
+  };
+  const pick = i => { const x = res[i]; if (!x) return; box.hidden = true; q.value = `${x.r} ${x.l}`; q.blur(); select(x.r, x.l, true); };
+  q.oninput = run; q.onfocus = run; q.onblur = () => setTimeout(() => box.hidden = true, 120);
+  q.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); pick(ix); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ix = Math.max(0, Math.min(res.length - 1, ix + (e.key === 'ArrowDown' ? 1 : -1))); $$('#sres [data-i]').forEach((d, i) => d.classList.toggle('on', i === ix)); }
+    if (e.key === 'Escape') { q.value = ''; box.hidden = true; q.blur(); }
+  };
+}
+
+/* ---------- poloha ---------- */
+let geoMk;
+function geo() {
+  if (!navigator.geolocation) return toast('Poloha nie je dostupná');
+  toast('Zisťujem polohu…');
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.longitude, p.coords.latitude];
+    if (!geoMk) { const el = document.createElement('div'); el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#38bdf8;border:3px solid #fff;box-shadow:0 0 0 8px rgba(56,189,248,.25),0 0 20px rgba(56,189,248,.8)'; geoMk = new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map); }
+    else geoMk.setLngLat(ll);
+    map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 17) });
+    $('#toast').hidden = true;
+  }, () => toast('Polohu sa nepodarilo zistiť'), { enableHighAccuracy: true, timeout: 12000 });
+}
+
+/* ---------- meranie ---------- */
+function measStart() { S.meas = []; $('#meas').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; setHov(null); measDraw(); toast('Klikaj body na mape · Esc ukončí'); }
+function measStop() { S.meas = null; $('#meas').classList.remove('on'); $('#measbox').hidden = true; map.getSource('meas').setData({ type: 'FeatureCollection', features: [] }); map.getCanvas().style.cursor = ''; }
+function measAdd(ll) { S.meas.push([ll.lng, ll.lat]); measDraw(); }
+function measDraw() {
+  const p = S.meas, fs = p.map(c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c } }));
+  if (p.length > 1) fs.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: p } });
+  if (p.length > 2) fs.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...p, p[0]]] } });
+  map.getSource('meas').setData({ type: 'FeatureCollection', features: fs });
+  const box = $('#measbox');
+  if (!p.length) { box.hidden = false; box.innerHTML = '<span class="sans" style="color:#8b949e">Meranie: klikni na prvý bod</span><button id="mx">Ukončiť</button>'; }
+  else { const len = p.length > 1 ? perim(p) : 0, ar = p.length > 2 ? areaM([...p, p[0]]) : 0; box.hidden = false;
+    box.innerHTML = `<span>Dĺžka <b>${nf(len, 1)} m</b></span>${ar ? `<span>Plocha <b>${nf(ar, 0)} m²</b></span>` : ''}<button id="mu">Späť</button><button id="mx">Ukončiť</button>`; }
+  $('#mx').onclick = measStop; $('#mu') && ($('#mu').onclick = () => { S.meas.pop(); measDraw(); });
+}
+
+boot();
+})();

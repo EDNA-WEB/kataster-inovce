@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kataster Inovce</title>
+<meta name="description" content="Profesionálna katastrálna mapa k.ú. Inovce – parcely C a E, druh pozemku, sledovanie zmien.">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<div id="map"></div>
+<div class="load" id="ld"><div class="spin"></div><span>Načítavam kataster · k.ú. 821284</span></div>
+
+<nav class="rail gl">
+  <div class="lg" data-ico="grid" data-c="#04201c"></div>
+  <button class="ri on" data-tab="p" title="Prehľad" data-ico="layers"></button>
+  <button class="ri" data-tab="z" title="Zmeny" data-ico="bell"><span class="dot" id="dotz" hidden></span></button>
+  <button class="ri" data-tab="m" title="Moje parcely" data-ico="star"></button>
+  <div class="sp"></div>
+  <div class="av" title="Developed by Matúš Bereš">MB</div>
+</nav>
+
+<header class="top gl">
+  <div class="mlogo" data-ico="grid" data-c="#04201c"></div>
+  <div class="crumb">Slovensko <i>/</i> Košický <i>/</i> Sobrance <i>/</i> <b>Inovce</b> <span class="chip mono">k.ú. 821284</span></div>
+  <label class="srch"><span data-ico="search" data-s="15"></span><input id="q" placeholder="Hľadať parcelu, napr. 319 alebo E 43/2" autocomplete="off"><kbd>/</kbd>
+    <div class="sres gl" id="sres" hidden></div></label>
+  <div class="seg" id="base"><span class="on" data-b="orto">Ortofoto</span><span data-b="mapa">Mapa</span><span data-b="tma">Tma</span></div>
+</header>
+
+<div class="chips" id="chips"></div>
+
+<aside class="left gl" id="left"></aside>
+<aside class="insp gl" id="insp" hidden></aside>
+
+<div class="ctl" id="ctl">
+  <div class="gl"><button class="b" id="zin" data-ico="plus" data-s="16" title="Priblížiť"></button><div class="hr"></div><button class="b" id="zout" data-ico="minus" data-s="16" title="Oddialiť"></button></div>
+  <div class="gl"><button class="b" id="north" title="Sever" data-ico="nav" data-s="15" data-c="#2dd4bf"></button></div>
+  <div class="gl"><button class="b" id="geo" data-ico="loc" data-s="16" title="Moja poloha"></button><div class="hr"></div><button class="b" id="meas" data-ico="ruler" data-s="16" title="Meranie"></button><div class="hr"></div><button class="b" id="fit" data-ico="bound" data-s="16" title="Celé územie"></button></div>
+</div>
+<div class="measbox gl mono" id="measbox" hidden></div>
+
+<footer class="status gl mono">
+  <div class="c"><span class="live"></span><b class="sans">Dáta ÚGKK SR</b><span id="upd">—</span> · © OpenStreetMap</div>
+  <div class="c">S-JTSK <b id="sj">—</b></div>
+  <div class="c">WGS84 <b id="wg">—</b></div>
+  <div class="c">Z <b id="zm">—</b></div>
+  <div class="c" id="sc"></div>
+  <div class="c sans">Developed by Matúš Bereš</div>
+</footer>
+<div class="tip gl" id="tip"></div>
+<div class="toast gl" id="toast" hidden></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
