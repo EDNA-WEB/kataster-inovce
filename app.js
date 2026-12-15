@@ -109,7 +109,7 @@ function initMap() {
     add({ id: 'measline', type: 'line', source: 'meas', filter: ['!=', '$type', 'Point'], paint: { 'line-color': '#e879f9', 'line-width': 2, 'line-dasharray': [2, 1] } });
     add({ id: 'measpt', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 4.5, 'circle-color': '#07090c', 'circle-stroke-color': '#e879f9', 'circle-stroke-width': 2 } });
     const ld = $('#ld'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 400);
-    fromHash();
+    S.ready = true; fromHash();
   });
   map.on('move', () => upd(map.getCenter()));
   map.on('mousemove', e => upd(e.lngLat));
@@ -265,7 +265,7 @@ function closeInsp() {
   $('#insp').hidden = true; document.body.classList.remove('has-insp');
   if (location.hash) history.replaceState(null, '', location.pathname);
 }
-function fromHash() { const m = decodeURIComponent(location.hash.slice(1)).match(/^([CE])-(.+)$/); if (m && map?.loaded()) select(m[1], m[2], true); }
+function fromHash() { const m = decodeURIComponent(location.hash.slice(1)).match(/^([CE])-(.+)$/); if (m && S.ready) select(m[1], m[2], true); }
 
 function renderInsp(edit) {
   const { r, l, f } = S.cur, p = f.properties, k = key(r, l), n = notes[k];
