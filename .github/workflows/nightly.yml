@@ -1,12 +1,9 @@
 name: Nočná aktualizácia katastra
 
 on:
-  schedule:
-    - cron: '17 2 * * *'   # 03:17 SK zimný čas (mimo špičky)
+  # Servery katastra nepúšťajú pripojenia zo serverov GitHubu (zahraničie),
+  # preto sa nočná aktualizácia spúšťa na počítači na Slovensku (scripts/aktualizuj.ps1).
   workflow_dispatch: {}
-  push:
-    branches: [main]
-    paths: ['scripts/**', '.github/workflows/**']
 
 permissions:
   contents: write
