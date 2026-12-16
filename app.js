@@ -112,13 +112,21 @@ function initMap() {
     add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#05070a', 'fill-opacity': 0.62 } });
     add({ id: 'kuglow', type: 'line', source: 'ku', paint: { 'line-color': '#2dd4bf', 'line-width': 10, 'line-blur': 8, 'line-opacity': .45 } });
     add({ id: 'kuline', type: 'line', source: 'ku', paint: { 'line-color': '#5eead4', 'line-width': 1.6 } });
+    for (const id of ['spot', 'segs', 'verts', 'plab']) map.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    add({ id: 'spot', type: 'fill', source: 'spot', paint: { 'fill-color': '#04060a', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.35, 17, 0.6] } });
     for (const s of ['c', 'e']) {
       add({ id: s + 'selglow', type: 'line', source: s, paint: { 'line-color': '#f0abfc', 'line-width': 14, 'line-blur': 9, 'line-opacity': ['case', sel, .85, 0] } });
       add({ id: s + 'selline', type: 'line', source: s, paint: { 'line-color': '#e879f9', 'line-width': 3, 'line-opacity': ['case', sel, 1, 0] } });
     }
     map.addSource('adr', { type: 'geojson', data: { type: 'FeatureCollection', features: (S.AD || []).map(x => ({ type: 'Feature', properties: { s: x.s }, geometry: { type: 'Point', coordinates: [x.x, x.y] } })) } });
-    add({ id: 'adrdot', type: 'circle', source: 'adr', minzoom: 16, paint: { 'circle-radius': 3, 'circle-color': '#facc15', 'circle-stroke-color': '#05070a', 'circle-stroke-width': 1 } });
-    add({ id: 'adrlab', type: 'symbol', source: 'adr', minzoom: 16.5, layout: { 'text-field': ['concat', 'č. ', ['get', 's']], 'text-font': ['Open Sans Semibold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-allow-overlap': false }, paint: { 'text-color': '#fde68a', 'text-halo-color': 'rgba(5,7,10,.9)', 'text-halo-width': 1.5 } });
+    add({ id: 'adrdot', type: 'circle', source: 'adr', minzoom: 15.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 7, 18, 11], 'circle-color': '#111827', 'circle-stroke-color': '#facc15', 'circle-stroke-width': 1.6, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 15.9, 1], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 15.9, 1] } });
+    add({ id: 'adrlab', type: 'symbol', source: 'adr', minzoom: 15.5, layout: { 'text-field': ['get', 's'], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15.5, 8, 18, 11], 'text-allow-overlap': true }, paint: { 'text-color': '#fde68a', 'text-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 15.9, 1] } });
+    add({ id: 'verts', type: 'circle', source: 'verts', minzoom: 15.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 2.2, 18, 3.8], 'circle-color': '#ffffff', 'circle-stroke-color': '#c026d3', 'circle-stroke-width': 2 } });
+    add({ id: 'segs', type: 'symbol', source: 'segs', minzoom: 16, layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 't'], 'text-font': ['Open Sans Semibold'], 'text-size': 12, 'text-offset': [0, -0.9], 'text-keep-upright': true }, paint: { 'text-color': '#fae8ff', 'text-halo-color': 'rgba(59,7,100,.92)', 'text-halo-width': 3 } });
+    add({ id: 'plab', type: 'symbol', source: 'plab', minzoom: 15, layout: { 'text-field': ['get', 't'], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 12, 18, 15], 'text-line-height': 1.25, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(134,25,143,.95)', 'text-halo-width': 4 } });
+    map.addSource('vill', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [22.3568, 48.8236] } } });
+    add({ id: 'vill', type: 'symbol', source: 'vill', maxzoom: 15.3, layout: { 'text-field': 'INOVCE', 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 15, 15, 30], 'text-letter-spacing': 0.6, 'text-offset': [0, -2.2], 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': '#ecfeff', 'text-halo-color': 'rgba(45,212,191,.55)', 'text-halo-width': 2, 'text-halo-blur': 2, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 13.4, 0.95, 15.2, 0] } });
     add({ id: 'clab', type: 'symbol', source: 'c', minzoom: 15.5, layout: { 'text-field': ['get', 'l'], 'text-font': ['Open Sans Semibold'], 'text-size': 11.5 }, paint: { 'text-color': '#f0f6fc', 'text-halo-color': 'rgba(5,7,10,.85)', 'text-halo-width': 1.5 } });
     add({ id: 'elab', type: 'symbol', source: 'e', minzoom: 17, layout: { 'text-field': ['concat', 'E ', ['get', 'l']], 'text-font': ['Open Sans Semibold'], 'text-size': 10.5, 'text-offset': [0, 1.25] }, paint: { 'text-color': '#fdba74', 'text-halo-color': 'rgba(5,7,10,.9)', 'text-halo-width': 1.4 } });
     add({ id: 'measfill', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#e879f9', 'fill-opacity': .15 } });
@@ -290,15 +298,36 @@ function select(r, l, fly = true, edit = false) {
   if (location.hash !== `#${r}-${encodeURIComponent(l)}`) history.replaceState(null, '', `#${r}-${encodeURIComponent(l)}`);
   if (r === 'E' && !S.layers.e) toggleLayer('e');
   renderInsp(edit);
+  highlight(r, l, f);
   if (fly) {
     const b = new maplibregl.LngLatBounds(); ring(f.geometry).forEach(q => b.extend(q));
-    map.fitBounds(b, { padding: mobile() ? { left: 40, right: 40, top: 130, bottom: innerHeight * 0.58 } : { left: 440, right: 420, top: 140, bottom: 120 }, maxZoom: 18.2, duration: 700 });
+    map.fitBounds(b, { padding: mobile() ? { left: 40, right: 40, top: 130, bottom: innerHeight * 0.58 } : { left: 440, right: 420, top: 140, bottom: 120 }, maxZoom: 18.2, duration: 1300, essential: true, easing: t => 1 - Math.pow(1 - t, 3) });
   }
 }
 function closeInsp() {
+  highlight(null);
   if (S.sel) map.setFeatureState(S.sel, { sel: false }); S.sel = null; S.cur = null;
   $('#insp').hidden = true; document.body.classList.remove('has-insp');
   if (location.hash) history.replaceState(null, '', location.pathname);
+}
+const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+function highlight(r, l, f) {
+  const set = (id, d) => map.getSource(id)?.setData(d);
+  cancelAnimationFrame(S.pulse);
+  if (!f) { ['spot', 'segs', 'verts', 'plab'].forEach(id => set(id, EMPTY_FC)); return; }
+  const rg = ring(f.geometry), { kx, ky } = K(rg[0][1]);
+  const W = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+  set('spot', { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [W, [...rg].reverse()] } });
+  const segs = [];
+  for (let i = 1; i < rg.length; i++) { const a = rg[i - 1], b = rg[i], d = Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky); if (d >= 2) segs.push({ type: 'Feature', properties: { t: nf(d, 2) + ' m' }, geometry: { type: 'LineString', coordinates: [a, b] } }); }
+  set('segs', { type: 'FeatureCollection', features: segs.length <= 60 ? segs : [] });
+  set('verts', { type: 'FeatureCollection', features: rg.slice(0, -1).map(c => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })) });
+  const ar = f.properties.a ?? Math.round(areaM(rg));
+  set('plab', { type: 'Feature', properties: { t: `${r} ${l}\n${nf(ar)} m²` }, geometry: { type: 'Point', coordinates: f.properties.p } });
+  // jemné pulzovanie žiary
+  const g = r === 'C' ? 'cselglow' : 'eselglow', t0 = performance.now(); let last = 0;
+  const tick = now => { if (now - last > 50) { last = now; const k = (Math.sin((now - t0) / 520) + 1) / 2; map.setPaintProperty(g, 'line-width', 11 + k * 9); map.setPaintProperty(g, 'line-blur', 7 + k * 5); } S.pulse = requestAnimationFrame(tick); };
+  S.pulse = requestAnimationFrame(tick);
 }
 function fromHash() { const m = decodeURIComponent(location.hash.slice(1)).match(/^([CE])-(.+)$/); if (m && S.ready) select(m[1], m[2], true); }
 
