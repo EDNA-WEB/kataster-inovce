@@ -16,7 +16,7 @@ const IC = {
   dash:'<path d="M3 12h3M10 12h4M18 12h3"/>',bound:'<path d="M4 6 9 3l7 3 4 5-3 8-8 2-5-6Z"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',road:'<path d="M4 20 10 4M20 20 14 4M12 6v2M12 11v2M12 16v2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
-  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',chev:'<path d="m15 6-6 6 6 6"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
+  obchod:'<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/>',urad:'<path d="M3 21h18M5 21V10l7-5 7 5v11M9.5 21v-5h5v5"/>',kostol:'<path d="M12 2v6M9.5 4.5h5M6 21v-9l6-4 6 4v9M3 21h18M10.2 21v-3.5a1.8 1.8 0 0 1 3.6 0V21"/>',cintorin:'<path d="M7.5 21V9.5a4.5 4.5 0 0 1 9 0V21M4 21h16M12 10v6M9.7 12.3h4.6"/>',ihrisko:'<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.8 2.8-1.4 4.4H9.6l-1.4-4.4z"/>',zastavka:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 17v3M16 17v3"/>',hasici:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.3 3 2.5 3.5C12 9.5 11 6.5 12 3z"/>',kultura:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',posta:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',skola:'<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',krcma:'<path d="M5 8h11v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 10h2a2 2 0 0 1 0 4h-2M7.5 4v1.5M10.5 3v2.5M13.5 4v1.5"/>',ine:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',chev:'<path d="m15 6-6 6 6 6"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
 };
 const I = (n, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 $$('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ico, +(e.dataset.s || 17), e.dataset.c || 'currentColor')));
@@ -141,7 +141,7 @@ function initMap() {
     add({ id: 'measline', type: 'line', source: 'meas', filter: ['!=', '$type', 'Point'], paint: { 'line-color': '#e879f9', 'line-width': 2, 'line-dasharray': [2, 1] } });
     add({ id: 'measpt', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 4.5, 'circle-color': '#07090c', 'circle-stroke-color': '#e879f9', 'circle-stroke-width': 2 } });
     const ld = $('#ld'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 400);
-    S.ready = true; fromHash(); loadUser();
+    S.ready = true; placesInit(); fromHash(); loadUser();
   });
   map.on('move', () => upd(map.getCenter()));
   map.on('mousemove', e => upd(e.lngLat));
@@ -150,6 +150,9 @@ function initMap() {
   map.on('mouseout', () => setHov(null));
   map.on('click', e => {
     if (S.meas) return measAdd(e.lngLat);
+    if (S.plMode) return placeMapClick(e.lngLat);
+    const pf = map.getLayer('poi') && map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: ['poi'] })[0];
+    if (pf) return placePopup(+pf.properties.id);
     const f = hit(e.point);
     if (f) select(f.source === 'c' ? 'C' : 'E', f.properties.l, false); else if (mobile()) { closeInsp(); document.body.classList.remove('panel'); }
   });
@@ -222,7 +225,7 @@ function buildUI() {
   });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); }
-    if (e.key === 'Escape') { if (S.prt) prtStop(); else if (S.meas) measStop(); else closeInsp(); }
+    if (e.key === 'Escape') { if (S.plMode) { placeMode(null); toast('Zrušené'); } else if (S.prt) prtStop(); else if (S.meas) measStop(); else closeInsp(); }
   });
   addEventListener('hashchange', fromHash);
   addEventListener('resize', () => map.resize());
@@ -247,8 +250,37 @@ async function toggleStar(k) {
 const watchSeg = () => `<div class="wseg"><span data-w="all" class="${watchMode === 'all' ? 'on' : ''}">${I('layers', 14)}Všetky parcely</span><span data-w="some" class="${watchMode === 'some' ? 'on' : ''}">${I('star', 14)}Len vybrané <b class="mono">${stars.length}</b></span></div>`;
 const bindWatchSeg = () => $$('#left .wseg span').forEach(s => s.onclick = () => s.dataset.w !== watchMode && setWatchMode(s.dataset.w));
 
+/* ---------- herný vzhľad „Hra“ ---------- */
+const GTA_DR = { 7: '#5d8a5c', 6: '#8fb27e', 4: '#a9c88c', 1: '#cbbd8c', 9: '#b4b8ba', 8: '#3aa0c8', 10: '#9eac9f' };
+const GTA = {
+  bg: ['bg', 'background-color', '#3f6676'],
+  cfill: [['fill-color', ['match', ['get', 'd'], ...Object.entries(GTA_DR).flatMap(([k, v]) => [+k, v]), '#9eac9f']], ['fill-opacity', ['case', ['boolean', ['feature-state', 'sel'], false], 1, ['boolean', ['feature-state', 'hov'], false], .86, 1]]],
+  cline: [['line-color', ['case', ['boolean', ['feature-state', 'hov'], false], '#fde68a', '#ffffff']], ['line-opacity', ['interpolate', ['linear'], ['zoom'], 13, .18, 16, .5]]],
+  rglow: [['line-color', '#ffffff'], ['line-blur', 0], ['line-opacity', 1], ['line-width', ['interpolate', ['exponential', 1.6], ['zoom'], 12, 2.2, 15, 5, 18, 18]]],
+  rcore: [['line-color', ['case', ['match', ['get', 'hw'], ['primary', 'secondary', 'tertiary', 'trunk'], true, false], '#f3e7b6', '#d9dde2']], ['line-width', ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 15, 3.4, 18, 14]]],
+  rtrack: [['line-color', '#efe8cf'], ['line-opacity', .9]],
+  mask: [['fill-color', '#3f6676'], ['fill-opacity', .92]],
+  kuglow: [['line-opacity', 0]], kuline: [['line-color', '#f8fafc'], ['line-width', 2.4]],
+  clab: [['text-color', '#ffffff'], ['text-halo-color', 'rgba(31,41,55,.85)'], ['text-halo-width', 1.6]],
+  vill: [['text-opacity', 0]]
+};
+function gtaMode(on) {
+  if (!!S.gta === on) return; S.gta = on;
+  S.gtaSaved ||= {};
+  for (const [id, props] of Object.entries(GTA)) {
+    if (id === 'bg') { const [lid, p, v] = props; if (on) S.gtaSaved.bg ??= map.getPaintProperty(lid, p); map.setPaintProperty(lid, p, on ? v : S.gtaSaved.bg); continue; }
+    if (!map.getLayer(id)) continue;
+    for (const [p, v] of props) { const k = id + '|' + p; if (on) { if (!(k in S.gtaSaved)) S.gtaSaved[k] = map.getPaintProperty(id, p) ?? null; map.setPaintProperty(id, p, v); } else map.setPaintProperty(id, p, S.gtaSaved[k] ?? undefined); }
+  }
+  if (map.getLayer('poi')) map.setLayoutProperty('poi', 'icon-image', ['concat', on ? 'poig-' : 'poi-', ['get', 'cat']]);
+  if (on && !S.gtaLab) { const el = document.createElement('div'); el.innerHTML = '<div class="gtalab">INOVCE</div>'; S.gtaLab = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -30] }).setLngLat([22.3568, 48.8236]); map.on('move', gtaLabFade); }
+  if (on) { S.gtaLab.addTo(map); gtaLabFade(); } else S.gtaLab?.remove();
+}
+function gtaLabFade() { if (!S.gtaLab) return; const z = map.getZoom(), o = z < 13.4 ? 1 : z > 15.2 ? 0 : 1 - (z - 13.4) / 1.8; const el = S.gtaLab.getElement().firstChild; el.style.opacity = o; el.style.fontSize = (34 + Math.min(Math.max(z - 12, 0), 3) * 6) + 'px'; }
+
 function base(b) {
   $$('#base span').forEach(s => s.classList.toggle('on', s.dataset.b === b));
+  gtaMode(b === 'hra');
   map.setLayoutProperty('orto', 'visibility', b === 'orto' ? 'visible' : 'none');
   map.setLayoutProperty('mapa', 'visibility', b === 'mapa' ? 'visible' : 'none');
 }
@@ -330,6 +362,7 @@ function tab(t) {
       <div class="sec"><div class="cap"><span>Druh pozemku</span><span class="mono">% plochy</span></div>
         <div class="stk">${ord.map(k => `<i style="flex:${st[k].a};background:${DR[k][1]}"></i>`).join('')}</div>
         ${ord.map(k => `<div class="lu${S.off.has(+k) ? ' off' : ''}" data-d="${k}"><span class="s" style="background:${DR[k][1]}"></span>${k == 9 ? 'Zastavaná plocha' : DR[k][0]}<span class="n">${st[k].n}</span><span class="p">${nf(st[k].a / tot * 100, 1)}</span></div>`).join('')}</div>
+      ${placesSection()}
       <div class="sec"><div class="cap"><span>Vrstvy</span><span>6</span></div>
         ${ly('orto', `<span class="ic">${I('img', 14)}</span>`, 'Ortofoto', 'GKÚ · NLC · stlmené', S.layers.orto)}
         ${ly('ku', `<span class="ic" style="border-color:rgba(45,212,191,.5)">${I('bound', 14, '#2dd4bf')}</span>`, 'Hranica k.ú.', 'ÚGKK · CadastralZoning', S.layers.ku)}
@@ -337,6 +370,7 @@ function tab(t) {
         ${ly('c', `<span class="ic">${I('grid', 14)}</span>`, 'Parcely C', `${S.C.features.length} prvkov · druh pozemku`, S.layers.c)}
         ${ly('e', `<span class="ic" style="border-style:dashed;border-color:rgba(251,146,60,.6)">${I('dash', 14, '#fb923c')}</span>`, 'Parcely E', `${nf(S.E.features.length)} prvkov · od priblíženia`, S.layers.e)}
         ${ly('lab', `<span class="ic">${I('tag', 14)}</span>`, 'Popisky parciel', 'čísla parciel', S.layers.lab)}</div></div>`;
+    bindPlacesSection();
     $$('#left .lu').forEach(r => r.onclick = () => { const d = +r.dataset.d; S.off.has(d) ? S.off.delete(d) : S.off.add(d); r.classList.toggle('off'); druhFilter(); });
     $$('#left [data-ly]').forEach(r => r.onclick = () => { S.layers[r.dataset.ly] ??= true; toggleLayer(r.dataset.ly); $$(`#chips [data-k="${r.dataset.ly}"]`).forEach(c => c.classList.toggle('on', S.layers[r.dataset.ly])); });
   }
@@ -479,6 +513,101 @@ function renderInsp(edit) {
   }
 }
 
+/* ---------- miesta v obci ---------- */
+const PCAT = { obchod: ['Obchod', '#f59e0b'], urad: ['Obecný úrad', '#3b82f6'], kostol: ['Kostol', '#8b5cf6'], cintorin: ['Cintorín', '#64748b'], ihrisko: ['Ihrisko a šport', '#22c55e'], zastavka: ['Zastávka', '#0ea5e9'],
+  hasici: ['Hasičská zbrojnica', '#ef4444'], kultura: ['Kultúrny dom', '#ec4899'], posta: ['Pošta', '#eab308'], skola: ['Škola a škôlka', '#14b8a6'], krcma: ['Pohostinstvo', '#f97316'], ine: ['Iné miesto', '#94a3b8'] };
+async function placesInit() {
+  S.PL = []; S.plOff = new Set(store.get('ki-ploff', []));
+  // ikony ako okrúhle farebné odznaky s bielym piktogramom
+  await Promise.all(Object.entries(PCAT).flatMap(([k, [, col]]) => [0, 1].map(gm => new Promise(res => {
+    const R = 2, W = 34 * R, cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d');
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 5 * R; g.shadowOffsetY = 1.5 * R;
+    g.beginPath(); if (gm) g.roundRect(W / 2 - 12 * R, W / 2 - 12 * R, 24 * R, 24 * R, 5 * R); else g.arc(W / 2, W / 2, 13 * R, 0, Math.PI * 2);
+    g.fillStyle = gm ? '#1b1626' : col; g.fill(); g.shadowColor = 'transparent';
+    g.lineWidth = 2.2 * R; g.strokeStyle = gm ? col : '#fff'; g.stroke();
+    const im = new Image(); im.onload = () => { g.drawImage(im, W / 2 - 8 * R, W / 2 - 8 * R, 16 * R, 16 * R); const nm = (gm ? 'poig-' : 'poi-') + k; if (!map.hasImage(nm)) map.addImage(nm, g.getImageData(0, 0, W, W), { pixelRatio: R }); res(); }; im.onerror = res;
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`);
+  }))));
+  map.addSource('poi', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'poi', type: 'symbol', source: 'poi', minzoom: 13.5, layout: { 'icon-image': ['concat', S.gta ? 'poig-' : 'poi-', ['get', 'cat']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, .72, 16, .92, 18, 1.1], 'icon-allow-overlap': true,
+    'text-field': ['step', ['zoom'], '', 16.2, ['get', 'name']], 'text-font': ['Open Sans Semibold'], 'text-size': 11.5, 'text-offset': [0, 1.55], 'text-anchor': 'top', 'text-optional': true, 'symbol-sort-key': ['get', 'o'] },
+    paint: { 'text-color': '#f8fafc', 'text-halo-color': 'rgba(5,7,10,.92)', 'text-halo-width': 1.6 } });
+  map.on('mouseenter', 'poi', () => { if (!S.plMode) map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'poi', () => { if (!S.plMode) map.getCanvas().style.cursor = ''; });
+  try { S.PL = (await api('places')).places || []; } catch { S.PL = []; }
+  placesDraw();
+}
+function placesDraw() {
+  map.getSource('poi')?.setData({ type: 'FeatureCollection', features: (S.PL || []).filter(p => !S.plOff.has(p.cat)).map((p, i) => ({ type: 'Feature', properties: { id: p.id, cat: p.cat, name: p.name, o: i }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+  if (S.tab === 'p' && !document.body.classList.contains('lcol')) { const s = $('#plsec'); if (s) { s.outerHTML = placesSection(); bindPlacesSection(); } }
+}
+function placesSection() {
+  const cnt = {}; (S.PL || []).forEach(p => cnt[p.cat] = (cnt[p.cat] || 0) + 1);
+  const cats = Object.keys(PCAT).filter(k => cnt[k]);
+  return `<div class="sec" id="plsec"><div class="cap"><span>Miesta v obci</span><span class="mono">${(S.PL || []).length}</span></div>
+    ${cats.length ? `<div class="plall"><span data-pa="1">Zobraziť všetko</span><span data-pa="0">Skryť všetko</span></div>
+      <div class="plgrid">${cats.map(k => `<div class="plc${S.plOff.has(k) ? ' off' : ''}" data-pc="${k}"><span class="pdot" style="background:${PCAT[k][1]}">${I(k, 13, '#fff')}</span><span class="pn">${PCAT[k][0]}</span><span class="n">${cnt[k]}</span></div>`).join('')}</div>`
+    : `<div style="font-size:12px;color:#8b949e;line-height:1.5">${isAdmin() ? 'Zatiaľ žiadne miesta. Pridaj obchod, obecný úrad, kostol…' : 'Zatiaľ žiadne miesta.'}</div>`}
+    ${isAdmin() ? `<button class="btn" id="pladd" style="width:100%;height:34px;margin-top:10px">${I('plus', 14)}Pridať miesto</button>` : ''}</div>`;
+}
+function bindPlacesSection() {
+  $$('#plsec [data-pc]').forEach(r => r.onclick = () => { const k = r.dataset.pc; S.plOff.has(k) ? S.plOff.delete(k) : S.plOff.add(k); store.set('ki-ploff', [...S.plOff]); placesDraw(); });
+  $$('#plsec [data-pa]').forEach(r => r.onclick = () => { S.plOff = r.dataset.pa === '1' ? new Set() : new Set(Object.keys(PCAT)); store.set('ki-ploff', [...S.plOff]); placesDraw(); });
+  $('#pladd') && ($('#pladd').onclick = () => placeMode('add'));
+}
+function placeMode(m, id) {
+  S.plMode = m; S.plMoveId = id; closeInsp(); S.popup?.remove();
+  map.getCanvas().style.cursor = m ? 'crosshair' : '';
+  if (m) toast(m === 'add' ? 'Klikni na mapu, kde je nové miesto (Esc = zrušiť)' : 'Klikni na novú polohu miesta (Esc = zrušiť)', 4000);
+}
+async function placeMapClick(ll) {
+  const m = S.plMode; placeMode(null);
+  if (m === 'add') return placeForm(null, ll);
+  const p = S.PL.find(x => x.id === S.plMoveId); if (!p) return;
+  try { const j = await api('places', 'PUT', { ...p, lon: ll.lng, lat: ll.lat }); Object.assign(p, j.place); placesDraw(); toast('Miesto presunuté'); placePopup(p.id); } catch (e) { toast(e.message, 3500); }
+}
+function placeParcel(p) {
+  const pt = [p.lon, p.lat], inR = (r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
+  return S.C.features.find(f => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).some(pl => inR(pl[0])));
+}
+function placePopup(id) {
+  const p = S.PL.find(x => x.id === id); if (!p) return; S.popup?.remove();
+  const f = placeParcel(p), c = PCAT[p.cat] || PCAT.ine;
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="pph"><span class="pdot big" style="background:${c[1]}">${I(p.cat, 16, '#fff')}</span><div><b>${esc(p.name)}</b><small>${c[0]}</small></div></div>
+    ${p.descr ? `<div class="ppd">${esc(p.descr).replace(/\n/g, '<br>')}</div>` : ''}
+    <div class="ppa">${f ? `<span class="eb c" data-pk="${esc(f.properties.l)}">C ${esc(f.properties.l)}</span>` : ''}<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}" target="_blank" rel="noopener">Navigovať ↗</a></div>
+    ${isAdmin() ? `<div class="ppb"><button class="btn" data-a="edit">${I('edit', 13)}Upraviť</button><button class="btn" data-a="move">${I('move', 13)}Presunúť</button><button class="btn dg" data-a="del" title="Zmazať">${I('trash', 13)}</button></div>` : ''}`;
+  S.popup = new maplibregl.Popup({ closeButton: true, className: 'kpop', offset: 18, maxWidth: '300px' }).setLngLat([p.lon, p.lat]).setDOMContent(el).addTo(map);
+  el.querySelector('[data-pk]') && (el.querySelector('[data-pk]').onclick = () => { S.popup.remove(); select('C', f.properties.l, true); });
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    if (b.dataset.a === 'edit') { S.popup.remove(); placeForm(p); }
+    if (b.dataset.a === 'move') placeMode('move', p.id);
+    if (b.dataset.a === 'del' && confirm(`Zmazať miesto „${p.name}“?`)) { try { await api('places', 'DELETE', { id: p.id }); S.PL = S.PL.filter(x => x.id !== p.id); S.popup.remove(); placesDraw(); toast('Miesto zmazané'); } catch (e) { toast(e.message, 3500); } }
+  });
+}
+function placeForm(p, ll) {
+  const cur = p?.cat || S.plLastCat || 'obchod';
+  const box = document.createElement('div'); box.className = 'pmod'; box.innerHTML = `<div class="pmw gl"><div class="ph">${I(p ? 'edit' : 'plus', 16, '#2dd4bf')}<h3>${p ? 'Upraviť miesto' : 'Nové miesto'}</h3><button class="pcol" data-x title="Zavrieť">${I('x', 14)}</button></div>
+    <div class="f" style="padding:14px 18px 16px"><label>Kategória</label>
+      <div class="pcats">${Object.entries(PCAT).map(([k, [t, col]]) => `<span class="pci${k === cur ? ' on' : ''}" data-c="${k}" style="--c:${col}"><span class="pdot" style="background:${col}">${I(k, 13, '#fff')}</span>${t}</span>`).join('')}</div>
+      <label>Názov</label><input class="in" id="pnm" maxlength="80" placeholder="napr. Potraviny Jednota" value="${esc(p?.name || '')}">
+      <label>Popis (nepovinné)</label><textarea class="in" id="pds" maxlength="600" placeholder="otváracie hodiny, telefón, poznámka…">${esc(p?.descr || '')}</textarea>
+      <div class="bt" style="padding:4px 0 0"><button class="btn" data-x>Zrušiť</button><button class="btn p" id="psv">Uložiť miesto</button></div></div></div>`;
+  document.body.appendChild(box);
+  let cat = cur; const close = () => box.remove();
+  box.querySelectorAll('[data-x]').forEach(b => b.onclick = close); box.onclick = e => { if (e.target === box) close(); };
+  box.querySelectorAll('.pci').forEach(s => s.onclick = () => { cat = s.dataset.c; box.querySelectorAll('.pci').forEach(x => x.classList.toggle('on', x === s)); const n = $('#pnm'); if (!n.value.trim() || Object.values(PCAT).some(v => v[0] === n.value)) n.value = PCAT[cat][0]; });
+  $('#pnm').focus(); if (!p && !$('#pnm').value) $('#pnm').value = PCAT[cat][0];
+  $('#psv').onclick = async () => {
+    const body = { id: p?.id, cat, name: $('#pnm').value.trim(), descr: $('#pds').value.trim(), lon: p ? p.lon : ll.lng, lat: p ? p.lat : ll.lat };
+    $('#psv').disabled = true;
+    try { const j = await api('places', p ? 'PUT' : 'POST', body); S.plLastCat = cat;
+      if (p) Object.assign(p, j.place); else S.PL.push(j.place); S.plOff.delete(cat); placesDraw(); close(); toast(p ? 'Miesto upravené' : 'Miesto pridané'); placePopup(j.place.id);
+    } catch (e) { toast(e.message, 3500); $('#psv').disabled = false; }
+  };
+}
+
 /* ---------- admin režim ---------- */
 const hasOwners = k => !!notes[k]?.owners?.some(o => o.name);
 function markOwned() {
@@ -529,7 +658,7 @@ async function loadUser() {
   $('#otab').hidden = !isMember(); $$('#chips [data-k="o"]').forEach(c => c.hidden = !isMember()); if (!isMember()) S.ownOn = []; ownHL();
   markOwned(); if (!isAdmin() && S.admMode) admMode(false); $('#admbtn').hidden = !isAdmin();
   if (S.cur) renderInsp(false);
-  if (S.tab === 'm' || S.tab === 'u' || S.tab === 'o') tab(S.tab);
+  if (S.tab === 'm' || S.tab === 'u' || S.tab === 'o' || S.tab === 'p') tab(S.tab);
 }
 
 function accountTab(L) {
@@ -622,18 +751,19 @@ function initSearch() {
     res = [];
     const hm = v.match(/^(?:INOVCE|DOM|Č\.?|SČ\.?|SÚP\.?\s*Č\.?)\s*(\d+)$/), hn = hm ? hm[1] : (/^\d+$/.test(v) ? v : null);
     if (hn && S.AD) S.AD.filter(x => hm ? x.s.startsWith(hn) : x.s === hn).sort((a, b) => a.s.length - b.s.length || +a.s - +b.s).slice(0, hm ? 8 : 1).forEach(x => { const f = S.byC.get(x.c); if (f) res.push({ r: 'C', l: x.c, f, h: x.s }); });
+    if (!hm && /\p{L}{2,}/u.test(v) && !/\d/.test(v)) { const nv = norm(v); (S.PL || []).filter(p => norm(p.name).includes(nv) || norm(PCAT[p.cat]?.[0]).includes(nv)).slice(0, 6).forEach(p => res.push({ pl: p })); }
     if (!hm && isMember() && /\p{L}{3,}/u.test(v) && !/\d/.test(v)) {
       const nv = norm(v);
       for (const [kk, d] of Object.entries(notes)) for (const o of d.owners || []) if (norm(o.name).includes(nv)) { const [r, l] = [kk[0], kk.slice(2)]; const f = (r === 'C' ? S.byC : S.byE).get(l); if (f) res.push({ r, l, f, o: o.name }); }
       res = res.slice(0, 12);
     } else if (!hm) for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
-    if (!res.some(x => x.o)) res.sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0) || (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
+    if (!res.some(x => x.o || x.pl)) res.sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0) || (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
     res = res.slice(0, 12); ix = 0;
-    box.innerHTML = res.length ? res.map((x, i) => x.o ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#c4b5fd">${x.r} ${esc(x.l)}</span>${esc(x.o)}<small>vlastník</small></div>` : x.h ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#fde68a">Dom č. ${esc(x.h)}</span>parcela C ${esc(x.l)}<small>Inovce ${esc(x.h)}</small></div>` : `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
+    box.innerHTML = res.length ? res.map((x, i) => x.pl ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="pdot" style="background:${PCAT[x.pl.cat][1]}">${I(x.pl.cat, 11, '#fff')}</span>${esc(x.pl.name)}<small>${esc(PCAT[x.pl.cat][0])}</small></div>` : x.o ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#c4b5fd">${x.r} ${esc(x.l)}</span>${esc(x.o)}<small>vlastník</small></div>` : x.h ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#fde68a">Dom č. ${esc(x.h)}</span>parcela C ${esc(x.l)}<small>Inovce ${esc(x.h)}</small></div>` : `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
     box.hidden = false;
     $$('#sres [data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); pick(+d.dataset.i); });
   };
-  const pick = i => { const x = res[i]; if (!x) return; box.hidden = true; q.value = x.h ? `Inovce ${x.h}` : `${x.r} ${x.l}`; q.blur(); select(x.r, x.l, true); };
+  const pick = i => { const x = res[i]; if (!x) return; box.hidden = true; if (x.pl) { q.value = x.pl.name; q.blur(); map.flyTo({ center: [x.pl.lon, x.pl.lat], zoom: Math.max(map.getZoom(), 17.5), duration: 1100 }); return setTimeout(() => placePopup(x.pl.id), 600); } q.value = x.h ? `Inovce ${x.h}` : `${x.r} ${x.l}`; q.blur(); select(x.r, x.l, true); };
   q.oninput = run; q.onfocus = run; q.onblur = () => setTimeout(() => box.hidden = true, 120);
   q.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); pick(ix); }

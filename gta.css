@@ -1,0 +1,4 @@
+/* Kataster Inovce · doplnkový podklad mapy „Hra“ · Developed by Matúš Bereš */
+.gtalab{pointer-events:none;font-family:Anton,Impact,sans-serif;font-size:46px;letter-spacing:.04em;color:#fff;
+  -webkit-text-stroke:2px #1f2937;paint-order:stroke fill;text-shadow:0 3px 0 rgba(31,41,55,.55);transition:opacity .25s;white-space:nowrap}
+.seg span[data-b=hra]:before{background:linear-gradient(135deg,#3aa0c8 0 38%,#8fb17d 38% 70%,#e5e7eb 70% 76%,#8fb17d 76%)}
