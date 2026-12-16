@@ -28,6 +28,8 @@ export function ensureSchema() {
         expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
       `CREATE TABLE IF NOT EXISTS owners (pkey text PRIMARY KEY, data_enc text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(), updated_by bigint)`,
       `CREATE TABLE IF NOT EXISTS audit (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), user_id bigint, action text NOT NULL, target text, ip text)`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS watch_mode text NOT NULL DEFAULT 'all'`,
+      `CREATE TABLE IF NOT EXISTS watches (user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE, pkey text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, pkey))`,
       `CREATE INDEX IF NOT EXISTS audit_at ON audit(at DESC)`,
       `CREATE INDEX IF NOT EXISTS audit_act ON audit(action, at DESC)`
     ]) await sql(q);

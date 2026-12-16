@@ -33,7 +33,7 @@ const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Uloženie sa nepodarilo'); } }
 };
-let notes = {}, stars = store.get('ki-stars', []);
+let notes = {}, stars = store.get('ki-stars', []), watchMode = store.get('ki-watch', 'all');
 const localNotes = () => store.get('ki-notes', {});
 const api = async (p, method = 'GET', body) => {
   const r = await fetch('/api/' + p, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-KI': '1' }, body: body ? JSON.stringify(body) : undefined });
@@ -223,10 +223,26 @@ function buildUI() {
   });
   addEventListener('hashchange', fromHash);
   addEventListener('resize', () => map.resize());
-  $('#dotz').hidden = !recentCount();
+  refreshBadges();
   tab('p');
 }
-const recentCount = () => (S.CH || []).filter(c => (Date.now() - new Date(c.date)) < 7 * 864e5).length;
+const myChanges = () => (S.CH || []).filter(c => watchMode === 'all' || stars.includes(key(c.r, c.l)));
+const recentCount = () => myChanges().filter(c => (Date.now() - new Date(c.date)) < 7 * 864e5).length;
+function refreshBadges() { $('#dotz').hidden = !recentCount(); const cz = $('#chips .cz'); if (cz) cz.textContent = recentCount(); }
+async function setWatchMode(m) {
+  watchMode = m; store.set('ki-watch', m);
+  if (S.user) { try { const j = await api('watch', 'POST', { action: 'mode', mode: m }); watchMode = j.mode; } catch (e) { toast(e.message, 3500); } }
+  refreshBadges(); if (S.tab === 'z' || S.tab === 'u') tab(S.tab);
+  toast(m === 'all' ? 'Sleduješ zmeny na všetkých parcelách' : `Sleduješ len vybrané parcely (${stars.length})`);
+}
+async function toggleStar(k) {
+  const on = !stars.includes(k);
+  stars = on ? [...stars, k] : stars.filter(x => x !== k); store.set('ki-stars', stars);
+  if (S.user) { try { const j = await api('watch', 'POST', { action: on ? 'add' : 'remove', k }); stars = j.keys; store.set('ki-stars', stars); } catch (e) { toast(e.message, 3500); } }
+  refreshBadges(); return on;
+}
+const watchSeg = () => `<div class="wseg"><span data-w="all" class="${watchMode === 'all' ? 'on' : ''}">${I('layers', 14)}Všetky parcely</span><span data-w="some" class="${watchMode === 'some' ? 'on' : ''}">${I('star', 14)}Len vybrané <b class="mono">${stars.length}</b></span></div>`;
+const bindWatchSeg = () => $$('#left .wseg span').forEach(s => s.onclick = () => s.dataset.w !== watchMode && setWatchMode(s.dataset.w));
 
 function base(b) {
   $$('#base span').forEach(s => s.classList.toggle('on', s.dataset.b === b));
@@ -275,13 +291,16 @@ function tab(t) {
   }
   if (t === 'z') {
     const T = { lv: ['⇄', '#fee2e2', '#b91c1c', 'Zmena na liste vlastníctva'], new: ['＋', '#dcfce7', '#15803d', 'Nová parcela'], gone: ['–', '#e5e7eb', '#374151', 'Parcela zanikla'], area: ['▣', '#fef3c7', '#a16207', 'Zmena výmery'], druh: ['◐', '#e0f2fe', '#0369a1', 'Zmena druhu pozemku'] };
-    const list = (S.CH || []).slice(0, 200);
+    const list = myChanges().slice(0, 200), off = S.M.firstRun;
     L.innerHTML = `<div class="ph">${I('bell', 16, '#2dd4bf')}<h3>Zmeny v katastri</h3><span class="chip mono">${list.length}</span></div><div class="lscroll">
-      <div class="sec"><div class="note"><b>Sledovanie je zapnuté.</b> Každú noc pomaly porovnám všetkých ${nf(S.C.features.length)} parciel C a ${nf(S.E.features.length)} parciel E s predchádzajúcim dňom.${S.M.updated ? `<br>Posledná kontrola: <span class="mono">${new Date(S.M.updated).toLocaleString('sk-SK')}</span>` : ''}</div></div>
+      <div class="sec"><div class="cap"><span>Čo sledujem</span></div>${watchSeg()}
+        <div class="wnote">${watchMode === 'all' ? `Zobrazujú sa zmeny na všetkých ${nf(S.C.features.length)} parcelách C a ${nf(S.E.features.length)} parcelách E.` : stars.length ? `Zobrazujú sa len zmeny na ${stars.length} parcelách, ktoré si označil hviezdičkou ☆.` : 'Zatiaľ nesleduješ žiadnu parcelu. Klikni na parcelu a označ ju hviezdičkou ☆.'}${S.user ? '' : '<br><span style="color:#6e7681">Výber sa ukladá v tomto zariadení. Po prihlásení sa zapamätá k účtu.</span>'}</div></div>
+      <div class="sec" style="padding-top:0;border:0"><div class="note${off ? ' warn' : ''}">${off ? '<b>Nočná kontrola zatiaľ nebeží.</b> Zmeny sa tu začnú objavovať po jej spustení.' : `<b>Kontrola je zapnutá.</b> Každú noc pomaly porovnám kataster s predchádzajúcim dňom.<br>Posledná kontrola: <span class="mono">${new Date(S.M.updated).toLocaleString('sk-SK')}</span>`}</div></div>
       <div class="sec">${list.length ? list.map(c => { const t = T[c.t] || ['•', '#eee', '#333', c.t]; const det = c.t === 'area' ? `${nf(c.from)} → ${nf(c.to)} m²` : c.t === 'druh' ? `${(DR[c.from] || ['?'])[0]} → ${(DR[c.to] || ['?'])[0]}` : c.t === 'lv' ? 'Over nového vlastníka v ZBGIS' : c.t === 'new' && c.to ? nf(c.to) + ' m²' : '';
         return `<div class="chg" data-r="${c.r}" data-l="${esc(c.l)}"><div class="ic" style="background:${t[1]};color:${t[2]}">${t[0]}</div><div><b class="mono">${c.r} ${esc(c.l)}</b> · ${t[3]}<br><span style="color:#8b949e">${esc(det)}</span></div><span class="d">${new Date(c.date).toLocaleDateString('sk-SK')}</span></div>`; }).join('')
-        : `<div class="empty">${I('bell', 26, '#6e7681')}<b>Zatiaľ žiadne zmeny</b>Prvé porovnanie prebehne nasledujúcu noc. Nové zmeny sa objavia tu a na mape.</div>`}</div></div>`;
+        : `<div class="empty">${I('bell', 26, '#6e7681')}<b>Zatiaľ žiadne zmeny</b>${watchMode === 'some' ? 'Na sledovaných parcelách sa nič nezmenilo.' : 'Nové zmeny sa objavia tu a na mape.'}</div>`}</div></div>`;
     $$('#left .chg').forEach(c => c.onclick = () => select(c.dataset.r, c.dataset.l, true));
+    bindWatchSeg();
   }
   if (t === 'u') return accountTab(L);
   if (t === 'm') {
@@ -374,7 +393,7 @@ function renderInsp(edit) {
   const starred = stars.includes(k);
   const insp = $('#insp');
   insp.innerHTML = `<div class="ih"><div><div class="t">Parcela registra ${r}</div><div class="id"><em>${r}</em> ${esc(l)}</div><span class="tagx" style="color:${d[1]};border-color:${d[1]}55;background:${d[1]}14"><span style="width:7px;height:7px;border-radius:2px;background:${d[1]}"></span>${d[0]}</span></div>
-    <div class="ib"><button id="istar" class="${starred ? 'on' : ''}" title="Sledovať">${I('star', 15, starred ? '#facc15' : 'currentColor')}</button><button id="ishare" title="Kopírovať odkaz">${I('share', 15)}</button><button id="iclose" title="Zavrieť">${I('x', 15)}</button></div></div>
+    <div class="ib"><button id="istar" class="${starred ? 'on' : ''}" title="${starred ? 'Nesledovať' : 'Sledovať zmeny parcely'}">${I('star', 15, starred ? '#facc15' : 'currentColor')}</button><button id="ishare" title="Kopírovať odkaz">${I('share', 15)}</button><button id="iclose" title="Zavrieť">${I('x', 15)}</button></div></div>
     <div class="shape"><svg width="324" height="104" style="position:absolute;inset:0"><polygon points="${pts}" fill="${d[1]}33" stroke="#e879f9" stroke-width="1.6"/></svg><span class="lbl" style="left:10px;top:8px">${nf(w, 1)} × ${nf(h, 1)} m</span><span class="lbl" style="right:10px;bottom:8px">${rg.length - 1} lomových bodov</span></div>
     <div class="grid"><div><div class="l">Výmera</div><div class="v">${nf(area)} m²</div></div><div><div class="l">Obvod</div><div class="v">${nf(per, 1)} m</div></div>
       ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>${S.adrByC?.get(l) ? `<div class="w"><div class="l">Adresa · súpisné číslo</div><div class="v sans">Inovce ${S.adrByC.get(l).join(', ')}</div></div>` : ''}` : ''}
@@ -386,7 +405,7 @@ function renderInsp(edit) {
   insp.hidden = false; document.body.classList.add('has-insp'); if (!edit) insp.scrollTop = 0;
   $('#iclose').onclick = closeInsp;
   $('#ipdf').onclick = () => KIPrint.open(KIPrint.reportHTML(printCtx(k), r, l));
-  $('#istar').onclick = () => { stars = starred ? stars.filter(x => x !== k) : [...stars, k]; store.set('ki-stars', stars); renderInsp(false); if (S.tab === 'm') tab('m'); toast(starred ? 'Parcela už nie je sledovaná' : 'Parcela pridaná do Moje parcely'); };
+  $('#istar').onclick = async () => { const on = await toggleStar(k); renderInsp(false); if (S.tab === 'm' || S.tab === 'z') tab(S.tab); toast(on ? (watchMode === 'some' ? 'Parcela je sledovaná – uvidíš jej zmeny' : 'Parcela pridaná do Moje parcely') : 'Parcela už nie je sledovaná'); };
   $('#ishare').onclick = async () => { const u = location.origin + location.pathname + `#${r}-${encodeURIComponent(l)}`; try { await navigator.clipboard.writeText(u); toast('Odkaz skopírovaný'); } catch { prompt('Odkaz na parcelu:', u); } };
   $$('#insp .eb').forEach(b => b.onclick = () => select(b.dataset.r, b.dataset.l, true));
   $('#ologin') && ($('#ologin').onclick = () => { closeInsp(); tab('u'); document.body.classList.add('panel'); });
@@ -441,6 +460,14 @@ function admMode(on) {
 /* ---------- účet ---------- */
 async function loadUser() {
   try { S.user = (await api('auth')).user; } catch (e) { S.user = null; S.apiErr = e.status === 503 ? e.message : null; }
+  if (S.user) {
+    try {
+      let w = await api('watch'); const loc = store.get('ki-stars', []).filter(k => !w.keys.includes(k));
+      if (loc.length) w = await api('watch', 'POST', { action: 'add', keys: loc });
+      stars = w.keys; watchMode = w.mode; store.set('ki-stars', stars); store.set('ki-watch', watchMode);
+    } catch {}
+  }
+  refreshBadges();
   notes = {};
   if (isMember()) { try { notes = (await api('owners')).owners || {}; } catch (e) { toast(e.message, 3500); } }
   if (isAdmin()) { try { S.adm = await api('admin'); } catch { S.adm = null; } } else S.adm = null;
@@ -483,6 +510,8 @@ function accountTab(L) {
     <div class="sec"><div class="acc"><div class="av2">${esc((u.name || u.email).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
       ${u.role === 'pending' ? '<div class="note" style="margin-top:12px">Účet čaká na schválenie správcom. Po schválení uvidíš vlastníkov parciel.</div>' : ''}
       <button class="btn" id="alog" style="width:100%;margin-top:12px">Odhlásiť sa</button></div>
+    <div class="sec"><div class="cap"><span>Sledovanie zmien v katastri</span></div>${watchSeg()}
+      <div class="wnote">${watchMode === 'all' ? 'Dostávaš prehľad zmien na celom katastrálnom území.' : `Sleduješ ${stars.length} ${stars.length === 1 ? 'parcelu' : stars.length >= 2 && stars.length <= 4 ? 'parcely' : 'parciel'}. Ďalšie pridáš hviezdičkou ☆ v paneli parcely.`}</div></div>
     ${A ? `
     <div class="sec"><div class="cap"><span>Čakajú na schválenie</span><span class="mono">${pend.length}</span></div>
       ${pend.length ? pend.map(x => `<div class="usr"><div><b>${esc(x.name)}</b><small>${esc(x.email)} · ${d(x.created)}</small></div><div class="ua"><button class="btn p" data-ok="${x.id}">Schváliť</button><button class="btn dg" data-no="${x.id}">Zamietnuť</button></div></div>`).join('') : '<div style="color:#6e7681;font-size:12.5px">Nikto nečaká.</div>'}</div>
@@ -499,6 +528,7 @@ function accountTab(L) {
     <div class="sec"><div class="cap"><span>Posledné činnosti</span><span class="mono">${A.log.length}</span></div>
       ${A.log.slice(0, 40).map(x => `<div class="lg2"><span class="mono">${d(x.at)}</span><span>${esc(x.email || '—')} · ${esc(ACT[x.action] || x.action)}${x.target && !/^(register|login|login_fail|owners_read)$/.test(x.action) ? ' · ' + esc(x.target) : ''}</span></div>`).join('')}</div>` : ''}
   </div>`;
+  bindWatchSeg();
   $('#alog').onclick = async () => { try { await api('auth', 'POST', { action: 'logout' }); } catch {} S.user = null; toast('Odhlásený'); loadUser(); };
   if (!A) return;
   const role = async (id, r) => { try { await api('admin', 'POST', { action: 'role', id: +id, role: r }); toast('Uložené'); await loadUser(); } catch (e) { toast(e.message, 3500); } };
