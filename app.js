@@ -159,7 +159,7 @@ function set3d(on) {
     if (!map.getLayer('hills')) map.addLayer({ id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': 'rgba(255,255,255,.08)', 'hillshade-accent-color': '#0b1a14' } }, 'cfill');
     map.setTerrain({ source: 'dem', exaggeration: 1.3 });
     try { map.setSky({ 'sky-color': '#0b1220', 'horizon-color': '#132033', 'fog-color': '#07090c', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 }); } catch {}
-    const z = map.getZoom(), c = z < 13.8 ? [22.3568, 48.8232] : map.getCenter();
+    const z = map.getZoom(), c = z < 13.8 ? [22.3525, 48.8268] : map.getCenter();
     map.easeTo({ center: c, zoom: Math.min(Math.max(z, 14.6), 16.2), pitch: 60, bearing: map.getBearing() || -25, duration: 1400 });
   } else {
     map.setTerrain(null); if (map.getLayer('hills')) map.removeLayer('hills');
