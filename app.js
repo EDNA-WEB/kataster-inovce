@@ -251,15 +251,15 @@ const watchSeg = () => `<div class="wseg"><span data-w="all" class="${watchMode 
 const bindWatchSeg = () => $$('#left .wseg span').forEach(s => s.onclick = () => s.dataset.w !== watchMode && setWatchMode(s.dataset.w));
 
 /* ---------- herný vzhľad „Hra“ ---------- */
-const GTA_DR = { 7: '#5d8a5c', 6: '#8fb27e', 4: '#a9c88c', 1: '#cbbd8c', 9: '#b4b8ba', 8: '#3aa0c8', 10: '#9eac9f' };
+const GTA_DR = { 7: '#5d8a5c', 6: '#8fb27e', 4: '#a9c88c', 1: '#cbbd8c', 9: '#b4b8ba', 8: '#86ab8c', 10: '#9eac9f' };
 const GTA = {
-  bg: ['bg', 'background-color', '#3f6676'],
+  bg: ['bg', 'background-color', '#2f3a33'],
   cfill: [['fill-color', ['match', ['get', 'd'], ...Object.entries(GTA_DR).flatMap(([k, v]) => [+k, v]), '#9eac9f']], ['fill-opacity', ['case', ['boolean', ['feature-state', 'sel'], false], 1, ['boolean', ['feature-state', 'hov'], false], .86, 1]]],
   cline: [['line-color', ['case', ['boolean', ['feature-state', 'hov'], false], '#fde68a', '#ffffff']], ['line-opacity', ['interpolate', ['linear'], ['zoom'], 13, .18, 16, .5]]],
   rglow: [['line-color', '#ffffff'], ['line-blur', 0], ['line-opacity', 1], ['line-width', ['interpolate', ['exponential', 1.6], ['zoom'], 12, 2.2, 15, 5, 18, 18]]],
   rcore: [['line-color', ['case', ['match', ['get', 'hw'], ['primary', 'secondary', 'tertiary', 'trunk'], true, false], '#f3e7b6', '#d9dde2']], ['line-width', ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.2, 15, 3.4, 18, 14]]],
   rtrack: [['line-color', '#efe8cf'], ['line-opacity', .9]],
-  mask: [['fill-color', '#3f6676'], ['fill-opacity', .92]],
+  mask: [['fill-color', '#2f3a33'], ['fill-opacity', .88]],
   kuglow: [['line-opacity', 0]], kuline: [['line-color', '#f8fafc'], ['line-width', 2.4]],
   clab: [['text-color', '#ffffff'], ['text-halo-color', 'rgba(31,41,55,.85)'], ['text-halo-width', 1.6]],
   vill: [['text-opacity', 0]]
