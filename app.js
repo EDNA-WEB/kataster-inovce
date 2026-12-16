@@ -66,7 +66,7 @@ const tiles = s => [`https://zbgis.skgeodesy.sk/zbgis/rest/services/${s}/MapServ
 function initMap() {
   const holes = S.KU.features.flatMap(f => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]).map(p => p[0]));
   const mask = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]], ...holes] } };
-  map = new maplibregl.Map({
+  map = window.KI_MAP = new maplibregl.Map({
     container: 'map', attributionControl: false, maxZoom: 20.5, minZoom: 11, maxPitch: 75, dragRotate: true, pitchWithRotate: false,
     style: { version: 8, glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
       sources: {
@@ -157,9 +157,10 @@ function set3d(on) {
   S.t3d = on; $('#t3d').classList.toggle('on', on); $('#demattr').hidden = !on;
   if (on) {
     if (!map.getLayer('hills')) map.addLayer({ id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': 'rgba(255,255,255,.08)', 'hillshade-accent-color': '#0b1a14' } }, 'cfill');
-    map.setTerrain({ source: 'dem', exaggeration: 1.6 });
+    map.setTerrain({ source: 'dem', exaggeration: 1.3 });
     try { map.setSky({ 'sky-color': '#0b1220', 'horizon-color': '#132033', 'fog-color': '#07090c', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 }); } catch {}
-    map.easeTo({ pitch: 62, bearing: map.getBearing() || -20, duration: 1200 });
+    const z = map.getZoom(), c = z < 13.8 ? [22.3568, 48.8232] : map.getCenter();
+    map.easeTo({ center: c, zoom: Math.min(Math.max(z, 14.6), 16.2), pitch: 60, bearing: map.getBearing() || -25, duration: 1400 });
   } else {
     map.setTerrain(null); if (map.getLayer('hills')) map.removeLayer('hills');
     map.easeTo({ pitch: 0, bearing: 0, duration: 900 });
