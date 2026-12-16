@@ -16,7 +16,7 @@ const IC = {
   dash:'<path d="M3 12h3M10 12h4M18 12h3"/>',bound:'<path d="M4 6 9 3l7 3 4 5-3 8-8 2-5-6Z"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',road:'<path d="M4 20 10 4M20 20 14 4M12 6v2M12 11v2M12 16v2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
-  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',chev:'<path d="m15 6-6 6 6 6"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
 };
 const I = (n, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 $$('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ico, +(e.dataset.s || 17), e.dataset.c || 'currentColor')));
@@ -117,6 +117,9 @@ function initMap() {
     add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#05070a', 'fill-opacity': 0.62 } });
     add({ id: 'kuglow', type: 'line', source: 'ku', paint: { 'line-color': '#2dd4bf', 'line-width': 10, 'line-blur': 8, 'line-opacity': .45 } });
     add({ id: 'kuline', type: 'line', source: 'ku', paint: { 'line-color': '#5eead4', 'line-width': 1.6 } });
+    map.addSource('ownhl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    add({ id: 'ownfill', type: 'fill', source: 'ownhl', paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.42 } });
+    add({ id: 'ownline', type: 'line', source: 'ownhl', paint: { 'line-color': ['get', 'col'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1.2, 17, 2.6] } });
     for (const id of ['spot', 'segs', 'verts', 'plab']) map.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     add({ id: 'spot', type: 'fill', source: 'spot', paint: { 'fill-color': '#04060a', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.35, 17, 0.6] } });
     for (const s of ['c', 'e']) {
@@ -199,7 +202,7 @@ function set3d(on) {
 
 /* ---------- UI ---------- */
 function buildUI() {
-  $$('.rail [data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+  $$('.rail [data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === S.tab && !document.body.classList.contains('lcol')) return collapse(true); collapse(false); tab(b.dataset.tab); });
   $$('#base span').forEach(s => s.onclick = () => base(s.dataset.b));
   $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
   $('#north').onclick = () => map.easeTo({ bearing: 0, pitch: S.t3d ? 60 : 0 });
@@ -210,7 +213,7 @@ function buildUI() {
   $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
   initSearch();
   // mobilné čipy
-  $('#chips').innerHTML = [['p', 'Prehľad', I('layers', 14)], ['roads', 'Cesty', '<span style="width:8px;height:8px;border-radius:50%;background:#facc15"></span>'], ['e', 'Parcely E', '<span style="width:8px;height:8px;border-radius:2px;border:1.5px dashed #fb923c"></span>'], ['z', 'Zmeny', ''], ['m', 'Moje', I('star', 13)], ['u', 'Účet', I('user', 13)]]
+  $('#chips').innerHTML = [['p', 'Prehľad', I('layers', 14)], ['roads', 'Cesty', '<span style="width:8px;height:8px;border-radius:50%;background:#facc15"></span>'], ['e', 'Parcely E', '<span style="width:8px;height:8px;border-radius:2px;border:1.5px dashed #fb923c"></span>'], ['z', 'Zmeny', ''], ['m', 'Moje', I('star', 13)], ['o', 'Vlastníci', I('users', 13)], ['u', 'Účet', I('user', 13)]]
     .map(([k, t, i]) => `<span class="chp gl${(k === 'roads' || k === 'e') ? ' on' : ''}" data-k="${k}">${i}${t}${k === 'z' ? ` <span class="cz" style="background:#f97316;color:#fff;border-radius:999px;font-size:10px;padding:0 6px">${recentCount()}</span>` : ''}</span>`).join('');
   $$('#chips .chp').forEach(c => c.onclick = () => {
     const k = c.dataset.k;
@@ -260,6 +263,54 @@ function druhFilter() {
   ['cfill', 'cline', 'clab'].forEach(l => map.setFilter(l, f));
 }
 
+function collapse(on) { document.body.classList.toggle('lcol', on); $$('.rail [data-tab]').forEach(b => b.classList.toggle('on', !on && b.dataset.tab === S.tab)); }
+const OCOL = ['#f472b6', '#38bdf8', '#facc15', '#a78bfa', '#fb923c', '#34d399', '#f87171', '#60a5fa', '#e879f9', '#a3e635'];
+function ownerIndex() {
+  const m = new Map();
+  for (const [k, d] of Object.entries(notes)) for (const o of d.owners || []) {
+    if (!o.name) continue; const id = norm(o.name).replace(/\s+/g, ' ').trim();
+    const f = (k[0] === 'C' ? S.byC : S.byE).get(k.slice(2)); if (!f) continue;
+    const e = m.get(id) || { id, name: o.name, items: [], area: 0, lv: new Set() };
+    e.items.push({ k, f, share: o.share }); if (k[0] === 'C') e.area += f.properties.a || 0; if (d.lv) e.lv.add(d.lv); m.set(id, e);
+  }
+  return [...m.values()];
+}
+function ownHL() {
+  const idx = new Map(ownerIndex().map(e => [e.id, e])), feats = [];
+  (S.ownOn || []).forEach((id, i) => { const e = idx.get(id); if (e) for (const it of e.items) feats.push({ type: 'Feature', properties: { col: OCOL[i % OCOL.length] }, geometry: it.f.geometry }); });
+  map.getSource('ownhl')?.setData({ type: 'FeatureCollection', features: feats });
+}
+function ownersTab(L) {
+  S.ownOn ||= []; S.ownSort ||= 'area';
+  const head = `<div class="ph">${I('users', 16, '#2dd4bf')}<h3>Vlastníci</h3><button class="pcol" title="Zbaliť panel">${I('chev', 15)}</button></div>`;
+  if (!isMember()) { L.innerHTML = head + `<div class="lscroll"><div class="sec"><div class="empty">${I('users', 26, '#6e7681')}<b>Len pre schválených používateľov</b>Prihlás sa v záložke Účet.</div></div></div>`; $('#left .pcol').onclick = () => collapse(true); return; }
+  const q = norm(S.ownQ || ''), all = ownerIndex();
+  let list = all.filter(e => !q || norm(e.name).includes(q) || [...e.lv].some(v => v.includes(q)));
+  list.sort(S.ownSort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'sk') : S.ownSort === 'n' ? (a, b) => b.items.length - a.items.length || b.area - a.area : (a, b) => b.area - a.area);
+  const on = id => S.ownOn.indexOf(id);
+  L.innerHTML = head + `<div class="lscroll">
+    <div class="sec"><div class="osrch">${I('search', 14)}<input id="oq" placeholder="Hľadať meno alebo LV" value="${esc(S.ownQ || '')}"></div>
+      <div class="osort"><span>${nf(all.length)} vlastníkov</span><select class="in" id="osrt"><option value="area"${S.ownSort === 'area' ? ' selected' : ''}>Podľa výmery</option><option value="n"${S.ownSort === 'n' ? ' selected' : ''}>Podľa počtu parciel</option><option value="name"${S.ownSort === 'name' ? ' selected' : ''}>Podľa mena</option></select></div>
+      ${S.ownOn.length ? `<button class="btn" id="ooff" style="width:100%;height:32px;margin-top:10px">Skryť všetkých z mapy (${S.ownOn.length})</button>` : ''}</div>
+    <div class="sec" style="padding-top:6px">${list.length ? list.slice(0, 300).map(e => { const i = on(e.id); return `<div class="orw${i >= 0 ? ' act' : ''}" data-id="${esc(e.id)}">
+      <div class="oh2"><span class="osw" style="background:${i >= 0 ? OCOL[i % OCOL.length] : 'transparent'};border-color:${i >= 0 ? OCOL[i % OCOL.length] : 'var(--bd2)'}"></span>
+        <div class="on2"><b>${esc(e.name)}</b><small>${e.items.length} ${e.items.length === 1 ? 'parcela' : e.items.length < 5 ? 'parcely' : 'parciel'} · ${nf(e.area)} m²${e.lv.size ? ' · LV ' + esc([...e.lv].join(', ')) : ''}</small></div>
+        <span class="tg${i >= 0 ? ' on' : ''}" title="Na mape"></span></div>
+      ${S.ownOpen === e.id ? `<div class="opl">${e.items.map(it => `<span class="eb${it.k[0] === 'C' ? ' c' : ''}" data-k="${esc(it.k)}">${esc(it.k)}${it.share ? ` <em>${esc(it.share)}</em>` : ''}</span>`).join('')}<button class="btn" data-fit="${esc(e.id)}" style="width:100%;height:30px;margin-top:8px">Ukázať všetky na mape</button></div>` : ''}</div>`; }).join('')
+      : `<div class="empty">${I('users', 26, '#6e7681')}<b>${all.length ? 'Nič sa nenašlo' : 'Zatiaľ žiadni vlastníci'}</b>${all.length ? '' : 'Vlastníci sa objavia, keď ich doplníš k parcelám.'}</div>`}</div></div>`;
+  $('#left .pcol').onclick = () => collapse(true);
+  const oq = $('#oq'); oq.oninput = () => { S.ownQ = oq.value; const p = oq.selectionStart; ownersTab(L); const n = $('#oq'); n.focus(); n.setSelectionRange(p, p); };
+  $('#osrt').onchange = e => { S.ownSort = e.target.value; ownersTab(L); };
+  $('#ooff') && ($('#ooff').onclick = () => { S.ownOn = []; ownHL(); ownersTab(L); });
+  const fitIds = id => { const e = ownerIndex().find(x => x.id === id); if (!e) return; const b = new maplibregl.LngLatBounds(); e.items.forEach(it => ring(it.f.geometry).forEach(q => b.extend(q))); map.fitBounds(b, { padding: mobile() ? 60 : { left: 460, right: 80, top: 120, bottom: 120 }, maxZoom: 18, duration: 900 }); };
+  $$('#left .orw').forEach(r => {
+    const id = r.dataset.id;
+    r.querySelector('.tg').onclick = ev => { ev.stopPropagation(); const i = S.ownOn.indexOf(id); if (i >= 0) S.ownOn.splice(i, 1); else { S.ownOn.push(id); fitIds(id); } ownHL(); ownersTab(L); };
+    r.querySelector('.oh2').onclick = () => { S.ownOpen = S.ownOpen === id ? null : id; ownersTab(L); };
+    r.querySelectorAll('.eb').forEach(b => b.onclick = () => select(b.dataset.k[0], b.dataset.k.slice(2), true));
+    r.querySelector('[data-fit]') && (r.querySelector('[data-fit]').onclick = () => fitIds(id));
+  });
+}
 function tab(t) {
   S.tab = t;
   $$('.rail [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
@@ -303,6 +354,7 @@ function tab(t) {
     bindWatchSeg();
   }
   if (t === 'u') return accountTab(L);
+  if (t === 'o') return ownersTab(L);
   if (t === 'm') {
     const ks = [...new Set([...stars, ...Object.keys(notes)])];
     L.innerHTML = `<div class="ph">${I('star', 16, '#2dd4bf')}<h3>Moje parcely</h3><span class="chip mono">${ks.length}</span></div><div class="lscroll"><div class="sec">
@@ -419,7 +471,7 @@ function renderInsp(edit) {
       const owners = $$('#orows .two').map(r => ({ name: r.querySelector('.on').value.trim(), share: r.querySelector('.os').value.trim() })).filter(o => o.name || o.share);
       const data = { owners, lv: $('#olv').value.trim(), contact: $('#ocontact').value.trim(), note: $('#onote').value.trim(), verified: $('#over').value.trim() };
       $('#osave').disabled = true;
-      try { const j = await api('owners', 'PUT', { k, data }); if (j.data) notes[k] = j.data; else delete notes[k]; markOwned(); renderInsp(false); if (S.admMode && j.data) toast('Uložené · parcela je teraz zelená'); if (S.tab === 'm') tab('m'); toast('Uložené šifrovane'); }
+      try { const j = await api('owners', 'PUT', { k, data }); if (j.data) notes[k] = j.data; else delete notes[k]; markOwned(); ownHL(); renderInsp(false); if (S.admMode && j.data) toast('Uložené · parcela je teraz zelená'); if (S.tab === 'm') tab('m'); toast('Uložené šifrovane'); }
       catch (e) { toast(e.message, 3500); $('#osave').disabled = false; }
     };
     $('#odel') && ($('#odel').onclick = async () => { if (!confirm('Vymazať zápis vlastníkov k tejto parcele?')) return;
@@ -474,9 +526,10 @@ async function loadUser() {
   const pend = S.adm ? S.adm.users.filter(u => u.role === 'pending').length : 0;
   $('#dotu').hidden = !pend;
   $('.rail .av').textContent = S.user ? (S.user.name || S.user.email).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : 'MB';
+  $('#otab').hidden = !isMember(); $$('#chips [data-k="o"]').forEach(c => c.hidden = !isMember()); if (!isMember()) S.ownOn = []; ownHL();
   markOwned(); if (!isAdmin() && S.admMode) admMode(false); $('#admbtn').hidden = !isAdmin();
   if (S.cur) renderInsp(false);
-  if (S.tab === 'm' || S.tab === 'u') tab(S.tab);
+  if (S.tab === 'm' || S.tab === 'u' || S.tab === 'o') tab(S.tab);
 }
 
 function accountTab(L) {
