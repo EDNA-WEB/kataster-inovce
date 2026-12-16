@@ -279,6 +279,7 @@ function gtaMode(on) {
 function gtaLabFade() { if (!S.gtaLab) return; const z = map.getZoom(), o = z < 13.4 ? 1 : z > 15.2 ? 0 : 1 - (z - 13.4) / 1.8; const el = S.gtaLab.getElement().firstChild; el.style.opacity = o; el.style.fontSize = (34 + Math.min(Math.max(z - 12, 0), 3) * 6) + 'px'; }
 
 function base(b) {
+  if (!S.ready) return;
   $$('#base span').forEach(s => s.classList.toggle('on', s.dataset.b === b));
   gtaMode(b === 'hra');
   map.setLayoutProperty('orto', 'visibility', b === 'orto' ? 'visible' : 'none');
