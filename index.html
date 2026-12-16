@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="style.css" rel="stylesheet">
+<link href="ui2.css" rel="stylesheet">
 </head>
 <body>
 <div id="map"></div>
@@ -22,6 +23,7 @@
   <button class="ri" data-tab="z" title="Zmeny" data-ico="bell"><span class="dot" id="dotz" hidden></span></button>
   <button class="ri" data-tab="m" title="Moje parcely" data-ico="star"></button>
   <div class="sp"></div>
+  <button class="ri" id="admbtn" title="Admin režim – vyplnenosť vlastníkov" data-ico="shield" hidden></button>
   <button class="ri" data-tab="u" title="Účet a prihlásenie" data-ico="user"><span class="dot" id="dotu" hidden></span></button>
   <div class="av" title="Developed by Matúš Bereš">MB</div>
 </nav>
@@ -46,6 +48,7 @@
 </div>
 <div class="measbox gl mono" id="measbox" hidden></div>
 <div class="prtbox gl" id="prtbox" hidden></div>
+<div class="admbar gl" id="admbar" hidden></div>
 
 <footer class="status gl mono">
   <div class="c"><span class="live"></span><b class="sans">Dáta ÚGKK SR</b><span id="upd">—</span> · © OpenStreetMap<span id="demattr" hidden> · Reliéf: Terrain Tiles (AWS)</span></div>

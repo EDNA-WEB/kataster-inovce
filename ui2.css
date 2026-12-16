@@ -1,0 +1,87 @@
+/* Kataster Inovce · moderné ovládanie (v2) · Developed by Matúš Bereš */
+:root{--pn:rgba(11,14,19,.72);--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.11);--r:18px}
+.gl{background:linear-gradient(180deg,rgba(22,27,34,.78),rgba(10,13,18,.74));backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  border:1px solid var(--bd);box-shadow:0 24px 60px -12px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);border-radius:var(--r)}
+
+/* ---- dok vľavo ---- */
+.rail{left:14px;top:14px;bottom:14px;width:58px;padding:12px 0;gap:4px;border-radius:20px}
+.lg{width:36px;height:36px;border-radius:11px;margin-bottom:14px;background:conic-gradient(from 200deg,#2dd4bf,#38bdf8,#818cf8,#2dd4bf);box-shadow:0 8px 24px rgba(45,212,191,.4),inset 0 0 0 1px rgba(255,255,255,.25)}
+.ri{width:42px;height:42px;border-radius:13px;transition:background .15s,color .15s,transform .15s}
+.ri:hover{background:rgba(255,255,255,.06);transform:translateY(-1px)}
+.ri.on{background:linear-gradient(135deg,rgba(45,212,191,.22),rgba(56,189,248,.12));color:#5eead4;box-shadow:inset 0 0 0 1px rgba(94,234,212,.28),0 6px 18px -6px rgba(45,212,191,.55)}
+.ri.on:before{content:'';position:absolute;left:-9px;top:11px;bottom:11px;width:3px;border-radius:3px;background:#2dd4bf;box-shadow:0 0 10px #2dd4bf}
+.ri[data-tip]:after,.ctl .b[data-tip]:after{content:attr(data-tip);position:absolute;white-space:nowrap;padding:6px 10px;border-radius:9px;font:600 12px Inter,sans-serif;color:#e6edf3;
+  background:rgba(13,17,23,.96);border:1px solid var(--bd2);box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:30}
+.ri[data-tip]:after{left:54px;top:50%;transform:translate(-4px,-50%)}
+.ri[data-tip]:hover:after{opacity:1;transform:translate(0,-50%)}
+.av{width:34px;height:34px;font-size:11.5px;background:linear-gradient(135deg,#1f2937,#111827);border:1px solid rgba(94,234,212,.35);color:#99f6e4;margin-top:6px}
+.dot{top:9px;right:9px;box-shadow:0 0 0 2px #0b0e13,0 0 8px #f97316}
+
+/* ---- horný panel: samostatné plávajúce prvky ---- */
+.top{left:86px;right:14px;top:14px;height:48px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0;gap:12px}
+.crumb,.srch,.seg{background:linear-gradient(180deg,rgba(22,27,34,.8),rgba(10,13,18,.76));backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  border:1px solid var(--bd);box-shadow:0 16px 40px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.crumb{height:48px;padding:0 16px;border-radius:16px;gap:8px}
+.crumb b{font-size:14px}.crumb .chip{border-radius:8px;background:rgba(45,212,191,.1);border-color:rgba(45,212,191,.3);color:#5eead4}
+.srch{margin:0 auto;width:min(520px,40vw);height:48px;border-radius:16px;padding:0 14px;gap:10px;transition:border-color .15s,box-shadow .15s}
+.srch:focus-within{border-color:rgba(45,212,191,.55);box-shadow:0 0 0 4px rgba(45,212,191,.12),0 16px 40px -10px rgba(0,0,0,.6)}
+.srch input{font-size:13.5px}.srch kbd{border-radius:7px;padding:2px 7px;background:rgba(255,255,255,.04)}
+.sres{top:56px;border-radius:16px;padding:8px}
+.sres div{border-radius:10px;padding:10px 12px}
+.seg{height:48px;padding:5px;border-radius:16px;gap:4px;align-items:center}
+.seg span{height:38px;display:flex;align-items:center;gap:8px;padding:0 13px 0 7px;border-radius:12px;font-weight:600;transition:background .15s,color .15s}
+.seg span:before{content:'';width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);flex:none}
+.seg span[data-b=orto]:before{background:radial-gradient(circle at 30% 30%,#7c8f5a,#3f5130 55%,#2b3a24),linear-gradient(#556b3a,#2f3d25)}
+.seg span[data-b=mapa]:before{background:linear-gradient(135deg,#f1f5f9 0 45%,#cbd5e1 45% 55%,#e2e8f0 55%),#e2e8f0}
+.seg span[data-b=tma]:before{background:linear-gradient(135deg,#0b0f14,#1e293b);box-shadow:inset 0 0 0 1px rgba(94,234,212,.35)}
+.seg span.on{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+
+/* ---- ľavý panel ---- */
+.left{left:86px;top:74px;bottom:62px;width:332px;border-radius:20px}
+.ph{padding:16px 18px 12px}.ph h3{font-size:14px;letter-spacing:-.01em}
+.sec{padding:16px 18px}
+.kp{gap:10px}
+.k{border-radius:14px;padding:12px 13px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border-color:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.k:before{content:'';position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,#2dd4bf,transparent)}
+.k:nth-child(2):before{background:linear-gradient(90deg,#fb923c,transparent)}.k:nth-child(3):before{background:linear-gradient(90deg,#38bdf8,transparent)}.k:nth-child(4):before{background:linear-gradient(90deg,#ef7b5b,transparent)}
+.k .v{font-size:20px}
+.stk{height:10px;border-radius:6px}
+.lu{padding:7px 8px;margin:0 -8px;border-radius:10px}.lu .s{width:10px;height:10px;border-radius:3px;box-shadow:0 0 8px currentColor}
+.ly{padding:8px 8px;margin:0 -8px;border-radius:12px;transition:background .15s}.ly:hover{background:rgba(255,255,255,.04)}
+.ly .ic{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.03)}
+.tg{width:36px;height:21px;border-radius:11px;background:#262c35;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tg:after{top:3px;left:3px;width:15px;height:15px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.tg.on{background:linear-gradient(135deg,#2dd4bf,#14b8a6);box-shadow:0 0 12px rgba(45,212,191,.45)}.tg.on:after{left:18px;background:#fff}
+
+/* ---- pravý panel parcely ---- */
+.insp{top:74px;right:14px;border-radius:20px;max-height:calc(100% - 144px)}
+.btn{height:38px;border-radius:12px;transition:transform .12s,box-shadow .15s,border-color .15s}.btn:hover{transform:translateY(-1px)}
+.btn.p{background:linear-gradient(135deg,#2dd4bf,#22d3ee);box-shadow:0 10px 26px -8px rgba(45,212,191,.7)}
+.ib button{width:34px;height:34px;border-radius:11px}
+
+/* ---- ovládanie mapy: jeden dok ---- */
+.ctl{right:14px;bottom:62px;gap:10px}body.has-insp .ctl{right:384px}
+.ctl .gl{width:48px;padding:5px;border-radius:16px;gap:2px}
+.ctl .hr{width:24px;height:1px;background:var(--bd);margin:3px 0}
+.ctl .b{position:relative;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#c9d1d9;transition:background .15s,color .15s}
+.ctl .b:hover{background:rgba(255,255,255,.07);color:#fff}
+.ctl .b.on{background:linear-gradient(135deg,rgba(45,212,191,.25),rgba(56,189,248,.14));color:#5eead4;box-shadow:inset 0 0 0 1px rgba(94,234,212,.3)}
+.ctl .b.t3d{font:800 12px Inter,sans-serif;letter-spacing:.02em}
+.ctl .b[data-tip]:after{right:52px;top:50%;transform:translate(4px,-50%)}
+.ctl .b[data-tip]:hover:after{opacity:1;transform:translate(0,-50%)}
+
+/* ---- stavový riadok: kompaktná pilulka ---- */
+.status{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:14px!important;height:36px!important;border-radius:12px!important;padding:0 6px!important;gap:0!important;width:auto!important;max-width:calc(100% - 120px)}
+.status .c{padding:0 12px;border-right:1px solid var(--bd);white-space:nowrap}.status .c:last-child{border-right:0;margin-left:0}
+.prtbox{bottom:62px;border-radius:20px}
+.toast{border-radius:14px;top:76px}
+@media (max-width:760px){.status{display:none!important}.crumb,.seg{display:none}.srch{width:auto;flex:1}.top{left:10px;right:10px}}
+/* admin lišta v novom vzhľade */
+@media (min-width:761px){
+.admbar{left:86px;top:14px;height:48px;padding:0 8px;border-radius:16px;background:linear-gradient(180deg,rgba(40,18,18,.82),rgba(14,10,12,.78))!important;border:1px solid rgba(248,113,113,.3)!important;
+  box-shadow:0 16px 40px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)!important;backdrop-filter:blur(26px) saturate(160%)!important;-webkit-backdrop-filter:blur(26px) saturate(160%)!important}
+.admbar .btn{height:34px;border-radius:11px}.admbar #admoff{width:34px}
+body.adm .crumb{display:none}body.adm .srch{margin:0 0 0 auto;width:240px}
+}
+@media (min-width:761px) and (max-width:1500px){.admbar .pg,.admbar .pgt{display:none}}
+@media (min-width:761px) and (max-width:1100px){body.adm .srch{width:180px}.admbar .lg2i:nth-of-type(2){display:none}}

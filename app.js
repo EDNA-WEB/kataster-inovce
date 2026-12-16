@@ -16,10 +16,12 @@ const IC = {
   dash:'<path d="M3 12h3M10 12h4M18 12h3"/>',bound:'<path d="M4 6 9 3l7 3 4 5-3 8-8 2-5-6Z"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',road:'<path d="M4 20 10 4M20 20 14 4M12 6v2M12 11v2M12 16v2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
-  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
 };
 const I = (n, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 $$('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ico, +(e.dataset.s || 17), e.dataset.c || 'currentColor')));
+// popisy tlačidiel ako moderné bublinky
+$$('.rail [title], .ctl .b[title]').forEach(e => { e.dataset.tip = e.title; e.removeAttribute('title'); });
 
 /* ---------- pomocné ---------- */
 const DR = {7:['Lesný pozemok','#2f8f5f'],6:['Trvalý trávny porast','#5fb87a'],9:['Zastavaná plocha a nádvorie','#ef7b5b'],1:['Orná pôda','#e3b341'],10:['Ostatná plocha','#8b97a3'],4:['Záhrada','#a3d977'],8:['Vodná plocha','#3ea6f0'],2:['Chmeľnica','#b5c95a'],3:['Vinica','#9b6bd6'],5:['Ovocný sad','#c4e06a']};
@@ -96,7 +98,7 @@ function initMap() {
       ] },
     bounds: BOUNDS, fitBoundsOptions: { padding: pad() }
   });
-  const col = ['match', ['get', 'd']]; for (const k in DR) col.push(+k, DR[k][1]); col.push('#8b97a3');
+  const col = S.COL = ['match', ['get', 'd']]; for (const k in DR) col.push(+k, DR[k][1]); col.push('#8b97a3');
   const hov = ['boolean', ['feature-state', 'hov'], false], sel = ['boolean', ['feature-state', 'sel'], false];
   const main = ['in', ['get', 'hw'], ['literal', ['secondary', 'tertiary', 'primary', 'trunk']]], loc = ['in', ['get', 'hw'], ['literal', ['residential', 'unclassified', 'service', 'living_street']]];
   const rz = (a1, a2, b1, b2) => ['interpolate', ['linear'], ['zoom'], 12, ['case', main, a1, b1], 18, ['case', main, a2, b2]];
@@ -104,6 +106,7 @@ function initMap() {
   map.on('load', () => {
     const add = l => map.addLayer(l);
     add({ id: 'cfill', type: 'fill', source: 'c', paint: { 'fill-color': col, 'fill-opacity': ['case', sel, 0.32, hov, 0.28, 0.13] } });
+    add({ id: 'admline', type: 'line', source: 'c', layout: { visibility: 'none' }, paint: { 'line-color': ['case', ['boolean', ['feature-state', 'own'], false], '#4ade80', '#f87171'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, .6, 17, 1.6], 'line-opacity': .9 } });
     add({ id: 'efill', type: 'fill', source: 'e', minzoom: 15, paint: { 'fill-color': '#fb923c', 'fill-opacity': ['case', sel, 0.22, 0] } });
     add({ id: 'cline', type: 'line', source: 'c', paint: { 'line-color': ['case', hov, '#fde68a', '#e2e8f0'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, .45, 16, .9], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, ['case', hov, 2, .5], 16, ['case', hov, 2.6, 1.1], 18, ['case', hov, 3, 1.7]] } });
     add({ id: 'eline', type: 'line', source: 'e', minzoom: 15, paint: { 'line-color': ['case', hov, '#fed7aa', '#fb923c'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, .6], 'line-width': ['case', hov, 2.2, .9], 'line-dasharray': [3, 2] } });
@@ -201,6 +204,7 @@ function buildUI() {
   $('#north').onclick = () => map.easeTo({ bearing: 0, pitch: S.t3d ? 60 : 0 });
   $('#t3d').onclick = () => set3d(!S.t3d);
   $('#fit').onclick = () => map.fitBounds(BOUNDS, { padding: pad() });
+  $('#admbtn').onclick = () => admMode(!S.admMode);
   $('#prt').onclick = () => S.prt ? prtStop() : prtStart();
   $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
   initSearch();
@@ -299,7 +303,7 @@ function select(r, l, fly = true, edit = false) {
   document.body.classList.remove('panel');
   if (location.hash !== `#${r}-${encodeURIComponent(l)}`) history.replaceState(null, '', `#${r}-${encodeURIComponent(l)}`);
   if (r === 'E' && !S.layers.e) toggleLayer('e');
-  renderInsp(edit);
+  renderInsp(edit || (S.admMode && r === 'C' && !hasOwners(key(r, l))));
   highlight(r, l, f);
   if (fly) {
     const b = new maplibregl.LngLatBounds(); ring(f.geometry).forEach(q => b.extend(q));
@@ -395,12 +399,42 @@ function renderInsp(edit) {
       const owners = $$('#orows .two').map(r => ({ name: r.querySelector('.on').value.trim(), share: r.querySelector('.os').value.trim() })).filter(o => o.name || o.share);
       const data = { owners, lv: $('#olv').value.trim(), contact: $('#ocontact').value.trim(), note: $('#onote').value.trim(), verified: $('#over').value.trim() };
       $('#osave').disabled = true;
-      try { const j = await api('owners', 'PUT', { k, data }); if (j.data) notes[k] = j.data; else delete notes[k]; renderInsp(false); if (S.tab === 'm') tab('m'); toast('Uložené šifrovane'); }
+      try { const j = await api('owners', 'PUT', { k, data }); if (j.data) notes[k] = j.data; else delete notes[k]; markOwned(); renderInsp(false); if (S.admMode && j.data) toast('Uložené · parcela je teraz zelená'); if (S.tab === 'm') tab('m'); toast('Uložené šifrovane'); }
       catch (e) { toast(e.message, 3500); $('#osave').disabled = false; }
     };
     $('#odel') && ($('#odel').onclick = async () => { if (!confirm('Vymazať zápis vlastníkov k tejto parcele?')) return;
-      try { await api('owners', 'DELETE', { k }); delete notes[k]; renderInsp(false); if (S.tab === 'm') tab('m'); toast('Vymazané'); } catch (e) { toast(e.message, 3500); } });
+      try { await api('owners', 'DELETE', { k }); delete notes[k]; markOwned(); renderInsp(false); if (S.tab === 'm') tab('m'); toast('Vymazané'); } catch (e) { toast(e.message, 3500); } });
   }
+}
+
+/* ---------- admin režim ---------- */
+const hasOwners = k => !!notes[k]?.owners?.some(o => o.name);
+function markOwned() {
+  if (!map?.getSource('c')) return;
+  for (const f of S.C.features) map.setFeatureState({ source: 'c', id: f.id }, { own: hasOwners(key('C', f.properties.l)) });
+  if (S.admMode) admBar();
+}
+function admBar() {
+  const tot = S.C.features.length, done = S.C.features.filter(f => hasOwners(key('C', f.properties.l))).length, z = S.C.features.filter(f => f.properties.d === 9), zd = z.filter(f => hasOwners(key('C', f.properties.l))).length;
+  $('#admbar').innerHTML = `<span class="ab">${I('shield', 14, '#04201c')}ADMIN REŽIM</span>
+    <span class="lg2i"><i style="background:#22c55e"></i>vyplnené <b class="mono">${done}</b></span><span class="lg2i"><i style="background:#ef4444"></i>nevyplnené <b class="mono">${tot - done}</b></span>
+    <span class="pg" title="Domy (zastavané plochy)"><span style="width:${(zd / Math.max(1, z.length) * 100).toFixed(1)}%"></span></span><span class="mono pgt" style="color:#8b949e">domy ${zd}/${z.length}</span>
+    <button class="btn p" id="admnext">Ďalšia nevyplnená →</button><button class="btn" id="admoff" title="Vypnúť admin režim">${I('x', 14)}</button>`;
+  $('#admoff').onclick = () => admMode(false);
+  $('#admnext').onclick = () => {
+    const cmp = (a, b) => (b.properties.d === 9) - (a.properties.d === 9) || a.properties.l.localeCompare(b.properties.l, 'sk', { numeric: true });
+    const list = S.C.features.filter(f => !hasOwners(key('C', f.properties.l))).sort(cmp);
+    const cur = S.cur?.r === 'C' ? S.cur.f : null, nx = (cur && list.find(f => cmp(f, cur) > 0)) || list[0];
+    if (nx) select('C', nx.properties.l, true, true); else toast('Všetko je vyplnené 🎉');
+  };
+}
+function admMode(on) {
+  if (on && !isAdmin()) return;
+  S.admMode = on; $('#admbtn').classList.toggle('on', on); $('#admbar').hidden = !on; document.body.classList.toggle('adm', on);
+  map.setPaintProperty('cfill', 'fill-color', on ? ['case', ['boolean', ['feature-state', 'own'], false], '#22c55e', '#ef4444'] : S.COL);
+  map.setPaintProperty('cfill', 'fill-opacity', on ? ['case', ['boolean', ['feature-state', 'sel'], false], 0.6, ['boolean', ['feature-state', 'hov'], false], 0.55, 0.38] : ['case', ['boolean', ['feature-state', 'sel'], false], 0.32, ['boolean', ['feature-state', 'hov'], false], 0.28, 0.13]);
+  map.setLayoutProperty('admline', 'visibility', on ? 'visible' : 'none');
+  if (on) { markOwned(); toast('Admin režim: klikni na červenú parcelu a doplň vlastníkov'); }
 }
 
 /* ---------- účet ---------- */
@@ -412,6 +446,7 @@ async function loadUser() {
   const pend = S.adm ? S.adm.users.filter(u => u.role === 'pending').length : 0;
   $('#dotu').hidden = !pend;
   $('.rail .av').textContent = S.user ? (S.user.name || S.user.email).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : 'MB';
+  markOwned(); if (!isAdmin() && S.admMode) admMode(false); $('#admbtn').hidden = !isAdmin();
   if (S.cur) renderInsp(false);
   if (S.tab === 'm' || S.tab === 'u') tab(S.tab);
 }
