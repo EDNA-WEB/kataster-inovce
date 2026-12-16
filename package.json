@@ -1,0 +1,7 @@
+{
+  "name": "kataster-inovce",
+  "private": true,
+  "type": "module",
+  "description": "Kataster Inovce – Developed by Matúš Bereš",
+  "engines": { "node": ">=20" }
+}

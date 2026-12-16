@@ -30,7 +30,18 @@ const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Uloženie sa nepodarilo'); } }
 };
-let notes = store.get('ki-notes', {}), stars = store.get('ki-stars', []);
+let notes = {}, stars = store.get('ki-stars', []);
+const localNotes = () => store.get('ki-notes', {});
+const api = async (p, method = 'GET', body) => {
+  const r = await fetch('/api/' + p, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-KI': '1' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Server je nedostupný.'), { status: r.status });
+  return j;
+};
+const isMember = () => S.user && (S.user.role === 'reader' || S.user.role === 'admin');
+const isAdmin = () => S.user?.role === 'admin';
+const ROLE = { admin: 'Správca', reader: 'Čítanie', pending: 'Čaká na schválenie', blocked: 'Zablokovaný', rejected: 'Zamietnutý' };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ring = g => g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0];
 const pip = (pt, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) ins = !ins; } return ins; };
 const K = lat => ({ kx: 111320 * Math.cos(lat * Math.PI / 180), ky: 110540 });
@@ -114,7 +125,7 @@ function initMap() {
     add({ id: 'measline', type: 'line', source: 'meas', filter: ['!=', '$type', 'Point'], paint: { 'line-color': '#e879f9', 'line-width': 2, 'line-dasharray': [2, 1] } });
     add({ id: 'measpt', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 4.5, 'circle-color': '#07090c', 'circle-stroke-color': '#e879f9', 'circle-stroke-width': 2 } });
     const ld = $('#ld'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 400);
-    S.ready = true; fromHash();
+    S.ready = true; fromHash(); loadUser();
   });
   map.on('move', () => upd(map.getCenter()));
   map.on('mousemove', e => upd(e.lngLat));
@@ -184,7 +195,7 @@ function buildUI() {
   $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
   initSearch();
   // mobilné čipy
-  $('#chips').innerHTML = [['p', 'Prehľad', I('layers', 14)], ['roads', 'Cesty', '<span style="width:8px;height:8px;border-radius:50%;background:#facc15"></span>'], ['e', 'Parcely E', '<span style="width:8px;height:8px;border-radius:2px;border:1.5px dashed #fb923c"></span>'], ['z', 'Zmeny', ''], ['m', 'Moje', I('star', 13)]]
+  $('#chips').innerHTML = [['p', 'Prehľad', I('layers', 14)], ['roads', 'Cesty', '<span style="width:8px;height:8px;border-radius:50%;background:#facc15"></span>'], ['e', 'Parcely E', '<span style="width:8px;height:8px;border-radius:2px;border:1.5px dashed #fb923c"></span>'], ['z', 'Zmeny', ''], ['m', 'Moje', I('star', 13)], ['u', 'Účet', I('user', 13)]]
     .map(([k, t, i]) => `<span class="chp gl${(k === 'roads' || k === 'e') ? ' on' : ''}" data-k="${k}">${i}${t}${k === 'z' ? ` <span class="cz" style="background:#f97316;color:#fff;border-radius:999px;font-size:10px;padding:0 6px">${recentCount()}</span>` : ''}</span>`).join('');
   $$('#chips .chp').forEach(c => c.onclick = () => {
     const k = c.dataset.k;
@@ -257,13 +268,14 @@ function tab(t) {
         : `<div class="empty">${I('bell', 26, '#6e7681')}<b>Zatiaľ žiadne zmeny</b>Prvé porovnanie prebehne nasledujúcu noc. Nové zmeny sa objavia tu a na mape.</div>`}</div></div>`;
     $$('#left .chg').forEach(c => c.onclick = () => select(c.dataset.r, c.dataset.l, true));
   }
+  if (t === 'u') return accountTab(L);
   if (t === 'm') {
     const ks = [...new Set([...stars, ...Object.keys(notes)])];
     L.innerHTML = `<div class="ph">${I('star', 16, '#2dd4bf')}<h3>Moje parcely</h3><span class="chip mono">${ks.length}</span></div><div class="lscroll"><div class="sec">
       ${ks.length ? ks.map(k => { const [r, l] = [k.slice(0, 1), k.slice(2)]; const n = notes[k]; const own = n?.owners?.filter(o => o.name).map(o => o.name).join(', ');
         return `<div class="myp" data-r="${r}" data-l="${esc(l)}"><span class="mono">${r} ${esc(l)}</span><div><span>${stars.includes(k) ? '★ ' : ''}${own ? esc(own) : '<span style="color:#8b949e">bez vlastníkov</span>'}</span><small>${esc(n?.note || '')}</small></div></div>`; }).join('')
-        : `<div class="empty">${I('star', 26, '#6e7681')}<b>Zatiaľ žiadne parcely</b>Klikni na parcelu na mape a daj ☆ Sledovať alebo Doplniť ručne.</div>`}
-      <div style="font-size:11.5px;color:#6e7681;margin-top:12px;line-height:1.5">Ručne doplnené údaje sa zatiaľ ukladajú v tomto zariadení.</div></div></div>`;
+        : `<div class="empty">${I('star', 26, '#6e7681')}<b>Zatiaľ žiadne parcely</b>Klikni na parcelu na mape a daj ☆ Sledovať.</div>`}
+      <div style="font-size:11.5px;color:#6e7681;margin-top:12px;line-height:1.5">${isMember() ? 'Vlastníci sú uložení šifrovane v zabezpečenej databáze.' : 'Vlastníkov uvidíš po prihlásení a schválení účtu.'}</div></div></div>`;
     $$('#left .myp').forEach(c => c.onclick = () => select(c.dataset.r, c.dataset.l, true));
   }
 }
@@ -301,14 +313,18 @@ function renderInsp(edit) {
   const other = r === 'C' ? S.E.features.filter(x => pip(x.properties.p, rg) || pip(p.p, ring(x.geometry))) : S.C.features.filter(x => pip(x.properties.p, rg) || pip(p.p, ring(x.geometry)));
   const lastCh = (S.CH || []).find(c => c.r === r && c.l === l);
   const zb = `https://zbgis.skgeodesy.sk/mapka/sk/kataster/identification/point/${p.p[1].toFixed(6)},${p.p[0].toFixed(6)}?pos=${p.p[1].toFixed(6)},${p.p[0].toFixed(6)},19`;
-  const ownView = n && (n.owners?.some(o => o.name) || n.note || n.contact || n.lv)
+  const zbBtn = `<a class="btn" href="${zb}" target="_blank" rel="noopener">${I('ext', 14)}Overiť v ZBGIS</a>`;
+  const lockView = !S.user
+    ? `<div class="em">Vlastníci sú dostupní po prihlásení a schválení účtu.</div><div class="bt"><button class="btn p" id="ologin">${I('user', 14, '#04201c')}Prihlásiť sa</button>${zbBtn}</div>`
+    : `<div class="em">${S.user.role === 'pending' ? 'Tvoj účet čaká na schválenie správcom. Potom tu uvidíš vlastníkov.' : 'Tento účet nemá prístup k vlastníkom.'}</div><div class="bt" style="grid-template-columns:1fr">${zbBtn}</div>`;
+  const ownView = !isMember() ? lockView : n && (n.owners?.some(o => o.name) || n.note || n.contact || n.lv)
     ? `${(n.owners || []).filter(o => o.name).map(o => `<div class="orow"><b>${esc(o.name)}</b><span class="mono">${esc(o.share || '')}</span></div>`).join('')}
        ${n.lv ? `<div class="orow"><span>List vlastníctva</span><b class="mono">${esc(n.lv)}</b></div>` : ''}${n.contact ? `<div class="orow"><span>Kontakt</span><b>${esc(n.contact)}</b></div>` : ''}
        ${n.note ? `<div class="onote">${esc(n.note)}</div>` : ''}${n.verified ? `<div class="orow"><span>Overené v ZBGIS</span><span class="mono">${esc(n.verified)}</span></div>` : ''}
        ${lastCh?.t === 'lv' && n.saved && lastCh.date > n.saved ? `<div class="orow" style="color:#fdba74">⚠ Od zápisu sa zmenil list vlastníctva – over vlastníkov.</div>` : ''}
-       <div class="bt"><button class="btn" id="oedit">${I('edit', 14)}Upraviť</button><a class="btn" href="${zb}" target="_blank" rel="noopener">${I('ext', 14)}Overiť v ZBGIS</a></div>`
-    : `<div class="em">Zatiaľ nedoplnené. Over vlastníkov v ZBGIS a zapíš ich sem – uložia sa len v tvojej appke.</div>
-       <div class="bt"><button class="btn p" id="oedit">${I('edit', 14, '#04201c')}Doplniť ručne</button><a class="btn" href="${zb}" target="_blank" rel="noopener">${I('ext', 14)}Overiť v ZBGIS</a></div>`;
+       <div class="bt"${isAdmin() ? '' : ' style="grid-template-columns:1fr"'}>${isAdmin() ? `<button class="btn" id="oedit">${I('edit', 14)}Upraviť</button>` : ''}${zbBtn}</div>`
+    : `<div class="em">Zatiaľ nedoplnené.${isAdmin() ? ' Over vlastníkov v ZBGIS a zapíš ich sem – uložia sa šifrovane.' : ''}</div>
+       <div class="bt"${isAdmin() ? '' : ' style="grid-template-columns:1fr"'}>${isAdmin() ? `<button class="btn p" id="oedit">${I('edit', 14, '#04201c')}Doplniť</button>` : ''}${zbBtn}</div>`;
   const owners = (n?.owners?.length ? n.owners : [{ name: '', share: '' }]);
   const ownEdit = `<div class="f" id="oform">
       <label>Vlastníci a podiely</label><div id="orows">${owners.map(o => `<div class="two"><input class="in on" placeholder="Meno a priezvisko / firma" value="${esc(o.name)}"><input class="in os mono" placeholder="1/1" value="${esc(o.share)}"><button class="x" title="Odstrániť">×</button></div>`).join('')}</div>
@@ -328,26 +344,121 @@ function renderInsp(edit) {
       ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>${S.adrByC?.get(l) ? `<div class="w"><div class="l">Adresa · súpisné číslo</div><div class="v sans">Inovce ${S.adrByC.get(l).join(', ')}</div></div>` : ''}` : ''}
       <div class="w sj"><div class="l">Definičný bod · S-JTSK (X Y)</div><div class="v">${sj(p.p[0], p.p[1])}</div></div>
       <div class="w"><div class="l">${r === 'C' ? 'Pôvodné parcely E pod parcelou' : 'Parcely C na tejto parcele'}</div><div>${other.length ? other.slice(0, 24).map(x => `<span class="eb${r === 'E' ? ' c' : ''}" data-r="${r === 'C' ? 'E' : 'C'}" data-l="${esc(x.properties.l)}">${r === 'C' ? 'E' : 'C'} ${esc(x.properties.l)}</span>`).join('') + (other.length > 24 ? ` <span class="mono" style="color:#6e7681">+${other.length - 24}</span>` : '') : '<span class="v" style="color:#6e7681">žiadne</span>'}</div></div></div>
-    <div class="own"><div class="oh">${I('user', 15)}Vlastníci<span class="chip">ručne doplnené</span></div>${edit ? ownEdit : ownView}</div>
+    <div class="own"><div class="oh">${I('user', 15)}Vlastníci<span class="chip">${isMember() ? '🔒 šifrované' : '🔒 po prihlásení'}</span></div>${edit && isAdmin() ? ownEdit : ownView}</div>
     <div class="tl"><span class="d${lastCh ? ' w' : ''}"></span>${lastCh ? `Posledná zmena: ${({ lv: 'list vlastníctva', new: 'nová parcela', area: 'výmera', druh: 'druh pozemku', gone: 'zánik' })[lastCh.t] || lastCh.t}` : 'Sledované · bez zmeny od spustenia'}<span class="mono" style="margin-left:auto;color:#6e7681">${lastCh ? new Date(lastCh.date).toLocaleDateString('sk-SK') : (S.M.updated ? new Date(S.M.updated).toLocaleDateString('sk-SK') : '')}</span></div>`;
   insp.hidden = false; document.body.classList.add('has-insp'); if (!edit) insp.scrollTop = 0;
   $('#iclose').onclick = closeInsp;
   $('#istar').onclick = () => { stars = starred ? stars.filter(x => x !== k) : [...stars, k]; store.set('ki-stars', stars); renderInsp(false); if (S.tab === 'm') tab('m'); toast(starred ? 'Parcela už nie je sledovaná' : 'Parcela pridaná do Moje parcely'); };
   $('#ishare').onclick = async () => { const u = location.origin + location.pathname + `#${r}-${encodeURIComponent(l)}`; try { await navigator.clipboard.writeText(u); toast('Odkaz skopírovaný'); } catch { prompt('Odkaz na parcelu:', u); } };
   $$('#insp .eb').forEach(b => b.onclick = () => select(b.dataset.r, b.dataset.l, true));
+  $('#ologin') && ($('#ologin').onclick = () => { closeInsp(); tab('u'); document.body.classList.add('panel'); });
   $('#oedit') && ($('#oedit').onclick = () => { renderInsp(true); setTimeout(() => $('#oform .on')?.focus(), 50); });
   if (edit) {
     const bindX = () => $$('#orows .x').forEach(x => x.onclick = () => { if ($$('#orows .two').length > 1) x.parentElement.remove(); else x.parentElement.querySelectorAll('input').forEach(i => i.value = ''); });
     bindX();
     $('#oadd').onclick = e => { e.preventDefault(); $('#orows').insertAdjacentHTML('beforeend', `<div class="two"><input class="in on" placeholder="Ďalší spoluvlastník"><input class="in os mono" placeholder="1/2"><button class="x">×</button></div>`); bindX(); };
     $('#ocancel').onclick = () => renderInsp(false);
-    $('#osave').onclick = () => {
+    $('#osave').onclick = async () => {
       const owners = $$('#orows .two').map(r => ({ name: r.querySelector('.on').value.trim(), share: r.querySelector('.os').value.trim() })).filter(o => o.name || o.share);
-      notes[k] = { owners, lv: $('#olv').value.trim(), contact: $('#ocontact').value.trim(), note: $('#onote').value.trim(), verified: $('#over').value.trim(), saved: new Date().toISOString().slice(0, 10) };
-      store.set('ki-notes', notes); renderInsp(false); if (S.tab === 'm') tab('m'); toast('Uložené');
+      const data = { owners, lv: $('#olv').value.trim(), contact: $('#ocontact').value.trim(), note: $('#onote').value.trim(), verified: $('#over').value.trim() };
+      $('#osave').disabled = true;
+      try { const j = await api('owners', 'PUT', { k, data }); if (j.data) notes[k] = j.data; else delete notes[k]; renderInsp(false); if (S.tab === 'm') tab('m'); toast('Uložené šifrovane'); }
+      catch (e) { toast(e.message, 3500); $('#osave').disabled = false; }
     };
-    $('#odel') && ($('#odel').onclick = () => { if (confirm('Vymazať ručne zapísané údaje k tejto parcele?')) { delete notes[k]; store.set('ki-notes', notes); renderInsp(false); if (S.tab === 'm') tab('m'); } });
+    $('#odel') && ($('#odel').onclick = async () => { if (!confirm('Vymazať zápis vlastníkov k tejto parcele?')) return;
+      try { await api('owners', 'DELETE', { k }); delete notes[k]; renderInsp(false); if (S.tab === 'm') tab('m'); toast('Vymazané'); } catch (e) { toast(e.message, 3500); } });
   }
+}
+
+/* ---------- účet ---------- */
+async function loadUser() {
+  try { S.user = (await api('auth')).user; } catch (e) { S.user = null; S.apiErr = e.status === 503 ? e.message : null; }
+  notes = {};
+  if (isMember()) { try { notes = (await api('owners')).owners || {}; } catch (e) { toast(e.message, 3500); } }
+  if (isAdmin()) { try { S.adm = await api('admin'); } catch { S.adm = null; } } else S.adm = null;
+  const pend = S.adm ? S.adm.users.filter(u => u.role === 'pending').length : 0;
+  $('#dotu').hidden = !pend;
+  $('.rail .av').textContent = S.user ? (S.user.name || S.user.email).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : 'MB';
+  if (S.cur) renderInsp(false);
+  if (S.tab === 'm' || S.tab === 'u') tab(S.tab);
+}
+
+function accountTab(L) {
+  const u = S.user;
+  const head = `<div class="ph">${I('user', 16, '#2dd4bf')}<h3>${u ? 'Môj účet' : 'Prihlásenie'}</h3>${u ? `<span class="chip">${ROLE[u.role] || u.role}</span>` : '<span class="chip">🔒 šifrované</span>'}</div>`;
+  if (!u) {
+    const reg = S.authMode === 'reg';
+    L.innerHTML = `${head}<div class="lscroll"><div class="sec">
+      ${S.apiErr ? `<div class="note" style="margin-bottom:12px;border-color:#f59e0b66;background:#f59e0b14;color:#fde68a">${esc(S.apiErr)}</div>` : ''}
+      <div class="seg2"><span class="${reg ? '' : 'on'}" data-m="in">Prihlásiť sa</span><span class="${reg ? 'on' : ''}" data-m="reg">Registrácia</span></div>
+      <form class="f" id="af" style="padding:12px 0 0" autocomplete="on">
+        ${reg ? `<label>Meno a priezvisko</label><input class="in" name="name" autocomplete="name" required minlength="3">` : ''}
+        <label>E-mail</label><input class="in" name="email" type="email" autocomplete="email" required>
+        <label>Heslo${reg ? ' (aspoň 10 znakov)' : ''}</label><input class="in" name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" required minlength="${reg ? 10 : 1}">
+        <div class="aerr" id="aerr" hidden></div>
+        <button class="btn p" style="width:100%;margin-top:4px" type="submit">${reg ? 'Vytvoriť účet' : 'Prihlásiť sa'}</button>
+      </form>
+      <div style="font-size:11.5px;color:#6e7681;margin-top:14px;line-height:1.55">${reg ? 'Nový účet najprv schváli správca. Potom uvidíš vlastníkov parciel.' : 'Vlastníci parciel sú uložení šifrovane a vidia ich len schválení používatelia.'}</div></div></div>`;
+    $$('#left .seg2 span').forEach(s => s.onclick = () => { S.authMode = s.dataset.m; tab('u'); });
+    $('#af').onsubmit = async e => {
+      e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button'); btn.disabled = true;
+      try { await api('auth', 'POST', { action: reg ? 'register' : 'login', ...fd }); toast(reg ? 'Účet vytvorený' : 'Prihlásený'); await loadUser(); }
+      catch (er) { $('#aerr').textContent = er.message; $('#aerr').hidden = false; btn.disabled = false; }
+    };
+    return;
+  }
+  const A = S.adm, pend = A ? A.users.filter(x => x.role === 'pending') : [], loc = localNotes(), locN = Object.keys(loc).length;
+  const d = s => s ? new Date(String(s).replace(' ', 'T').replace(/\+(\d\d)$/, '+$1:00')).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const ACT = { register: 'registrácia', login: 'prihlásenie', login_fail: 'zlé heslo', owners_read: 'čítanie vlastníkov', owner_save: 'uložené vlastníci', owner_delete: 'vymazaní vlastníci', owner_import: 'import vlastníkov', role_reader: 'schválený', role_admin: 'nastavený správca', role_blocked: 'zablokovaný', role_rejected: 'zamietnutý', role_pending: 'vrátený na schválenie', user_delete: 'zmazaný účet' };
+  L.innerHTML = `${head}<div class="lscroll">
+    <div class="sec"><div class="acc"><div class="av2">${esc((u.name || u.email).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
+      ${u.role === 'pending' ? '<div class="note" style="margin-top:12px">Účet čaká na schválenie správcom. Po schválení uvidíš vlastníkov parciel.</div>' : ''}
+      <button class="btn" id="alog" style="width:100%;margin-top:12px">Odhlásiť sa</button></div>
+    ${A ? `
+    <div class="sec"><div class="cap"><span>Čakajú na schválenie</span><span class="mono">${pend.length}</span></div>
+      ${pend.length ? pend.map(x => `<div class="usr"><div><b>${esc(x.name)}</b><small>${esc(x.email)} · ${d(x.created)}</small></div><div class="ua"><button class="btn p" data-ok="${x.id}">Schváliť</button><button class="btn dg" data-no="${x.id}">Zamietnuť</button></div></div>`).join('') : '<div style="color:#6e7681;font-size:12.5px">Nikto nečaká.</div>'}</div>
+    <div class="sec"><div class="cap"><span>Používatelia</span><span class="mono">${A.users.length}</span></div>
+      ${A.users.filter(x => x.role !== 'pending').map(x => `<div class="usr"><div><b>${esc(x.name)}${x.email === u.email ? ' (ty)' : ''}</b><small>${esc(x.email)} · naposledy ${d(x.last)}</small></div>
+        ${x.email === u.email ? `<span class="chip">${ROLE[x.role]}</span>` : `<select class="in rsel" data-id="${x.id}">${['reader', 'admin', 'blocked', 'rejected'].map(r => `<option value="${r}"${r === x.role ? ' selected' : ''}>${ROLE[r]}</option>`).join('')}</select>`}</div>`).join('')}</div>
+    <div class="sec"><div class="cap"><span>Hromadný import vlastníkov</span></div>
+      <div style="font-size:12px;color:#8b949e;line-height:1.55;margin-bottom:8px">Jeden riadok = jeden vlastník. Formát: <span class="mono">dom alebo parcela; meno; podiel; LV</span><br>
+        <span class="mono" style="color:#c9d1d9">43; Ján Novák; 1/2; 412</span> · <span class="mono" style="color:#c9d1d9">C 307; Mária Nováková; 1/2</span><br>Samotné číslo = číslo domu. Parcelu píš s C alebo E.</div>
+      <textarea class="in mono" id="imp" style="height:110px;font-size:12px" placeholder="43; Ján Novák; 1/2; 412"></textarea>
+      <div id="impv"></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="impp" style="flex:1">Náhľad</button><button class="btn p" id="imps" style="flex:1" disabled>Uložiť šifrovane</button></div></div>
+    ${locN ? `<div class="sec"><div class="cap"><span>Zápisy v tomto zariadení</span><span class="mono">${locN}</span></div><div style="font-size:12px;color:#8b949e;margin-bottom:8px">Staré ručné zápisy uložené len v prehliadači. Presuň ich do šifrovanej databázy.</div><button class="btn" id="mig" style="width:100%">Presunúť do databázy</button></div>` : ''}
+    <div class="sec"><div class="cap"><span>Posledné činnosti</span><span class="mono">${A.log.length}</span></div>
+      ${A.log.slice(0, 40).map(x => `<div class="lg2"><span class="mono">${d(x.at)}</span><span>${esc(x.email || '—')} · ${esc(ACT[x.action] || x.action)}${x.target && !/^(register|login|login_fail|owners_read)$/.test(x.action) ? ' · ' + esc(x.target) : ''}</span></div>`).join('')}</div>` : ''}
+  </div>`;
+  $('#alog').onclick = async () => { try { await api('auth', 'POST', { action: 'logout' }); } catch {} S.user = null; toast('Odhlásený'); loadUser(); };
+  if (!A) return;
+  const role = async (id, r) => { try { await api('admin', 'POST', { action: 'role', id: +id, role: r }); toast('Uložené'); await loadUser(); } catch (e) { toast(e.message, 3500); } };
+  $$('#left [data-ok]').forEach(b => b.onclick = () => role(b.dataset.ok, 'reader'));
+  $$('#left [data-no]').forEach(b => b.onclick = () => confirm('Zamietnuť túto registráciu?') && role(b.dataset.no, 'rejected'));
+  $$('#left .rsel').forEach(s => s.onchange = () => role(s.dataset.id, s.value));
+  let plan = null;
+  $('#impp').onclick = () => {
+    const by = {}, bad = [];
+    $('#imp').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((line, i) => {
+      const c = (line.includes(';') ? line.split(';') : line.includes('\t') ? line.split('\t') : line.split(',')).map(x => x.trim());
+      const id = c[0].toUpperCase().replace(/^(DOM|Č\.?|SČ\.?|INOVCE)\s*/, '');
+      let k = null;
+      const pm = id.match(/^([CE])\s*(.+)$/);
+      if (pm) { if ((pm[1] === 'C' ? S.byC : S.byE).has(pm[2])) k = `${pm[1]} ${pm[2]}`; }
+      else { const a = (S.AD || []).find(x => x.s === id); if (a?.c) k = `C ${a.c}`; }
+      if (!k || !c[1]) { bad.push(`${i + 1}. ${line}`); return; }
+      (by[k] ||= { owners: [], lv: '' }).owners.push({ name: c[1], share: c[2] || '' }); if (c[3]) by[k].lv = c[3];
+    });
+    plan = Object.entries(by).map(([k, v]) => ({ k, data: { ...(notes[k] || {}), owners: v.owners, lv: v.lv || notes[k]?.lv || '' } }));
+    $('#impv').innerHTML = `<div class="impv">${plan.map(p => `<div><span class="mono">${esc(p.k)}</span>${esc(p.data.owners.map(o => o.name + (o.share ? ' ' + o.share : '')).join(', '))}${notes[p.k]?.owners?.length ? ' <em>nahradí pôvodných</em>' : ''}</div>`).join('')}
+      ${bad.length ? `<div class="bad">Nerozpoznané riadky (${bad.length}):<br>${bad.slice(0, 8).map(esc).join('<br>')}</div>` : ''}</div>`;
+    $('#imps').disabled = !plan.length; $('#imps').textContent = plan.length ? `Uložiť ${plan.length} parciel` : 'Uložiť šifrovane';
+  };
+  $('#imps').onclick = async () => { if (!plan?.length) return; $('#imps').disabled = true;
+    try { const j = await api('owners', 'POST', { action: 'import', items: plan }); toast(`Uložené: ${j.saved} parciel`); $('#imp').value = ''; await loadUser(); } catch (e) { toast(e.message, 3500); $('#imps').disabled = false; } };
+  $('#mig') && ($('#mig').onclick = async () => {
+    const items = Object.entries(loc).map(([k, data]) => ({ k, data }));
+    try { const j = await api('owners', 'POST', { action: 'import', items }); localStorage.removeItem('ki-notes'); toast(`Presunuté: ${j.saved}`); await loadUser(); } catch (e) { toast(e.message, 3500); } });
 }
 
 /* ---------- vyhľadávanie ---------- */
@@ -359,10 +470,14 @@ function initSearch() {
     res = [];
     const hm = v.match(/^(?:INOVCE|DOM|Č\.?|SČ\.?|SÚP\.?\s*Č\.?)\s*(\d+)$/), hn = hm ? hm[1] : (/^\d+$/.test(v) ? v : null);
     if (hn && S.AD) S.AD.filter(x => hm ? x.s.startsWith(hn) : x.s === hn).sort((a, b) => a.s.length - b.s.length || +a.s - +b.s).slice(0, hm ? 8 : 1).forEach(x => { const f = S.byC.get(x.c); if (f) res.push({ r: 'C', l: x.c, f, h: x.s }); });
-    if (!hm) for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
-    res.sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0) || (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
+    if (!hm && isMember() && /\p{L}{3,}/u.test(v) && !/\d/.test(v)) {
+      const nv = norm(v);
+      for (const [kk, d] of Object.entries(notes)) for (const o of d.owners || []) if (norm(o.name).includes(nv)) { const [r, l] = [kk[0], kk.slice(2)]; const f = (r === 'C' ? S.byC : S.byE).get(l); if (f) res.push({ r, l, f, o: o.name }); }
+      res = res.slice(0, 12);
+    } else if (!hm) for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
+    if (!res.some(x => x.o)) res.sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0) || (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
     res = res.slice(0, 12); ix = 0;
-    box.innerHTML = res.length ? res.map((x, i) => x.h ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#fde68a">Dom č. ${esc(x.h)}</span>parcela C ${esc(x.l)}<small>Inovce ${esc(x.h)}</small></div>` : `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
+    box.innerHTML = res.length ? res.map((x, i) => x.o ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#c4b5fd">${x.r} ${esc(x.l)}</span>${esc(x.o)}<small>vlastník</small></div>` : x.h ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#fde68a">Dom č. ${esc(x.h)}</span>parcela C ${esc(x.l)}<small>Inovce ${esc(x.h)}</small></div>` : `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
     box.hidden = false;
     $$('#sres [data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); pick(+d.dataset.i); });
   };
