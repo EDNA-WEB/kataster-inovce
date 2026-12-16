@@ -85,8 +85,9 @@ function initMap() {
     container: 'map', attributionControl: false, maxZoom: 20.5, minZoom: 11, maxPitch: 75, dragRotate: true, pitchWithRotate: false,
     style: { version: 8, glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
       sources: {
-        orto: { type: 'raster', tiles: tiles('Ortofoto'), tileSize: 256, maxzoom: 20 },
-        mapa: { type: 'raster', tiles: tiles('ZBGIS'), tileSize: 256, maxzoom: 19 },
+        // šetrne k serveru ZBGIS: dlaždice len pre okolie Inoviec, nad zoom 19 sa len zväčšujú
+        orto: { type: 'raster', tiles: tiles('Ortofoto'), tileSize: 256, maxzoom: 19, bounds: [BOUNDS[0] - 0.02, BOUNDS[1] - 0.015, BOUNDS[2] + 0.02, BOUNDS[3] + 0.015] },
+        mapa: { type: 'raster', tiles: tiles('ZBGIS'), tileSize: 256, maxzoom: 19, bounds: [BOUNDS[0] - 0.02, BOUNDS[1] - 0.015, BOUNDS[2] + 0.02, BOUNDS[3] + 0.015] },
         c: { type: 'geojson', data: S.C }, e: { type: 'geojson', data: S.E }, ku: { type: 'geojson', data: S.KU },
         dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         mask: { type: 'geojson', data: mask }, roads: { type: 'geojson', data: S.R }, meas: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
