@@ -44,10 +44,10 @@ const get = async n => { const r = await fetch('data/' + n, { cache: 'no-cache' 
 const S = { off: new Set(), layers: { c: true, e: true, roads: true, ku: true, lab: true }, sel: null, hov: null, meas: null };
 
 async function boot() {
-  let C, E, A, KUfc, R, CH, M;
+  let C, E, A, KUfc, R, CH, M, AD;
   try {
     [C, E, A, KUfc] = await Promise.all([get('parcels-c.json'), get('parcels-e.json'), get('attrs.json'), get('ku.json')]);
-    [R, CH, M] = await Promise.all([get('roads.json').catch(() => ({ type: 'FeatureCollection', features: [] })), get('changes.json').catch(() => []), get('meta.json').catch(() => ({}))]);
+    [R, CH, M, AD] = await Promise.all([get('roads.json').catch(() => ({ type: 'FeatureCollection', features: [] })), get('changes.json').catch(() => []), get('meta.json').catch(() => ({})), get('adresy.json').catch(() => [])]);
   } catch (e) {
     $('#ld').innerHTML = '<span>Dáta katastra sa ešte pripravujú.<br>Prvé pomalé stiahnutie trvá asi 20 minút – skús to neskôr.</span>';
     return;
@@ -55,7 +55,8 @@ async function boot() {
   C.features.forEach((f, i) => { f.id = i; const a = A[f.properties.l] || {}; f.properties.d = a.d || 0; f.properties.z = a.z || 0; });
   E.features.forEach((f, i) => { f.id = i; });
   Object.assign(S, { C, E, A, KU: KUfc, R, CH, M });
-  S.byC = new Map(C.features.map(f => [f.properties.l, f])); S.byE = new Map(E.features.map(f => [f.properties.l, f]));
+  S.byC = new Map(C.features.map(f => [f.properties.l, f]));
+  S.AD = AD; S.adrByC = new Map(); AD.forEach(x => { if (x.c) S.adrByC.set(x.c, [...(S.adrByC.get(x.c) || []), x.s]); }); S.byE = new Map(E.features.map(f => [f.properties.l, f]));
   $('#upd').textContent = M.updated ? new Date(M.updated).toLocaleDateString('sk-SK') : '—';
   initMap();
 }
@@ -104,6 +105,9 @@ function initMap() {
       add({ id: s + 'selglow', type: 'line', source: s, paint: { 'line-color': '#f0abfc', 'line-width': 14, 'line-blur': 9, 'line-opacity': ['case', sel, .85, 0] } });
       add({ id: s + 'selline', type: 'line', source: s, paint: { 'line-color': '#e879f9', 'line-width': 3, 'line-opacity': ['case', sel, 1, 0] } });
     }
+    map.addSource('adr', { type: 'geojson', data: { type: 'FeatureCollection', features: (S.AD || []).map(x => ({ type: 'Feature', properties: { s: x.s }, geometry: { type: 'Point', coordinates: [x.x, x.y] } })) } });
+    add({ id: 'adrdot', type: 'circle', source: 'adr', minzoom: 16, paint: { 'circle-radius': 3, 'circle-color': '#facc15', 'circle-stroke-color': '#05070a', 'circle-stroke-width': 1 } });
+    add({ id: 'adrlab', type: 'symbol', source: 'adr', minzoom: 16.5, layout: { 'text-field': ['concat', 'č. ', ['get', 's']], 'text-font': ['Open Sans Semibold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-allow-overlap': false }, paint: { 'text-color': '#fde68a', 'text-halo-color': 'rgba(5,7,10,.9)', 'text-halo-width': 1.5 } });
     add({ id: 'clab', type: 'symbol', source: 'c', minzoom: 15.5, layout: { 'text-field': ['get', 'l'], 'text-font': ['Open Sans Semibold'], 'text-size': 11.5 }, paint: { 'text-color': '#f0f6fc', 'text-halo-color': 'rgba(5,7,10,.85)', 'text-halo-width': 1.5 } });
     add({ id: 'elab', type: 'symbol', source: 'e', minzoom: 17, layout: { 'text-field': ['concat', 'E ', ['get', 'l']], 'text-font': ['Open Sans Semibold'], 'text-size': 10.5, 'text-offset': [0, 1.25] }, paint: { 'text-color': '#fdba74', 'text-halo-color': 'rgba(5,7,10,.9)', 'text-halo-width': 1.4 } });
     add({ id: 'measfill', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#e879f9', 'fill-opacity': .15 } });
@@ -205,7 +209,7 @@ function base(b) {
 }
 function toggleLayer(k) {
   S.layers[k] = !S.layers[k]; const v = S.layers[k] ? 'visible' : 'none';
-  const ids = { c: ['cfill', 'cline', 'clab', 'cselglow', 'cselline'], e: ['efill', 'eline', 'elab', 'eselglow', 'eselline'], roads: ['rtrack', 'rglow', 'rcore'], ku: ['kuglow', 'kuline', 'mask'], lab: ['clab', 'elab'], orto: ['orto'] }[k];
+  const ids = { c: ['cfill', 'cline', 'clab', 'cselglow', 'cselline'], e: ['efill', 'eline', 'elab', 'eselglow', 'eselline'], roads: ['rtrack', 'rglow', 'rcore'], ku: ['kuglow', 'kuline', 'mask'], lab: ['clab', 'elab', 'adrdot', 'adrlab'], orto: ['orto'] }[k];
   ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
   $$(`[data-ly="${k}"] .tg`).forEach(t => t.classList.toggle('on', S.layers[k]));
 }
@@ -321,7 +325,7 @@ function renderInsp(edit) {
     <div class="ib"><button id="istar" class="${starred ? 'on' : ''}" title="Sledovať">${I('star', 15, starred ? '#facc15' : 'currentColor')}</button><button id="ishare" title="Kopírovať odkaz">${I('share', 15)}</button><button id="iclose" title="Zavrieť">${I('x', 15)}</button></div></div>
     <div class="shape"><svg width="324" height="104" style="position:absolute;inset:0"><polygon points="${pts}" fill="${d[1]}33" stroke="#e879f9" stroke-width="1.6"/></svg><span class="lbl" style="left:10px;top:8px">${nf(w, 1)} × ${nf(h, 1)} m</span><span class="lbl" style="right:10px;bottom:8px">${rg.length - 1} lomových bodov</span></div>
     <div class="grid"><div><div class="l">Výmera</div><div class="v">${nf(area)} m²</div></div><div><div class="l">Obvod</div><div class="v">${nf(per, 1)} m</div></div>
-      ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>` : ''}
+      ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>${S.adrByC?.get(l) ? `<div class="w"><div class="l">Adresa · súpisné číslo</div><div class="v sans">Inovce ${S.adrByC.get(l).join(', ')}</div></div>` : ''}` : ''}
       <div class="w sj"><div class="l">Definičný bod · S-JTSK (X Y)</div><div class="v">${sj(p.p[0], p.p[1])}</div></div>
       <div class="w"><div class="l">${r === 'C' ? 'Pôvodné parcely E pod parcelou' : 'Parcely C na tejto parcele'}</div><div>${other.length ? other.slice(0, 24).map(x => `<span class="eb${r === 'E' ? ' c' : ''}" data-r="${r === 'C' ? 'E' : 'C'}" data-l="${esc(x.properties.l)}">${r === 'C' ? 'E' : 'C'} ${esc(x.properties.l)}</span>`).join('') + (other.length > 24 ? ` <span class="mono" style="color:#6e7681">+${other.length - 24}</span>` : '') : '<span class="v" style="color:#6e7681">žiadne</span>'}</div></div></div>
     <div class="own"><div class="oh">${I('user', 15)}Vlastníci<span class="chip">ručne doplnené</span></div>${edit ? ownEdit : ownView}</div>
@@ -353,14 +357,16 @@ function initSearch() {
     const v = q.value.trim().toUpperCase().replace(/\s+/g, ' '); if (!v) { box.hidden = true; return; }
     const m = v.match(/^([CE])\s*(.*)$/); const reg = m ? [m[1]] : ['C', 'E']; const t = (m ? m[2] : v).trim();
     res = [];
-    for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
-    res.sort((a, b) => (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
+    const hm = v.match(/^(?:INOVCE|DOM|Č\.?|SČ\.?|SÚP\.?\s*Č\.?)\s*(\d+)$/), hn = hm ? hm[1] : (/^\d+$/.test(v) ? v : null);
+    if (hn && S.AD) S.AD.filter(x => hm ? x.s.startsWith(hn) : x.s === hn).sort((a, b) => a.s.length - b.s.length || +a.s - +b.s).slice(0, hm ? 8 : 1).forEach(x => { const f = S.byC.get(x.c); if (f) res.push({ r: 'C', l: x.c, f, h: x.s }); });
+    if (!hm) for (const r of reg) for (const [l, f] of (r === 'C' ? S.byC : S.byE)) if (!t || l.toUpperCase().startsWith(t)) res.push({ r, l, f });
+    res.sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0) || (a.l === t ? -1 : 0) - (b.l === t ? -1 : 0) || a.l.length - b.l.length || a.l.localeCompare(b.l, 'sk', { numeric: true }));
     res = res.slice(0, 12); ix = 0;
-    box.innerHTML = res.length ? res.map((x, i) => `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
+    box.innerHTML = res.length ? res.map((x, i) => x.h ? `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono" style="color:#fde68a">Dom č. ${esc(x.h)}</span>parcela C ${esc(x.l)}<small>Inovce ${esc(x.h)}</small></div>` : `<div class="${i === ix ? 'on' : ''}" data-i="${i}"><span class="mono">${x.r} ${esc(x.l)}</span>${x.r === 'C' ? (DR[x.f.properties.d] || ['—'])[0] : 'Register E'}<small>${x.f.properties.a ? nf(x.f.properties.a) + ' m²' : ''}</small></div>`).join('') : '<div style="color:#8b949e;cursor:default">Nič sa nenašlo</div>';
     box.hidden = false;
     $$('#sres [data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); pick(+d.dataset.i); });
   };
-  const pick = i => { const x = res[i]; if (!x) return; box.hidden = true; q.value = `${x.r} ${x.l}`; q.blur(); select(x.r, x.l, true); };
+  const pick = i => { const x = res[i]; if (!x) return; box.hidden = true; q.value = x.h ? `Inovce ${x.h}` : `${x.r} ${x.l}`; q.blur(); select(x.r, x.l, true); };
   q.oninput = run; q.onfocus = run; q.onblur = () => setTimeout(() => box.hidden = true, 120);
   q.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); pick(ix); }
