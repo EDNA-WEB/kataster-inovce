@@ -42,9 +42,10 @@
 <div class="ctl" id="ctl">
   <div class="gl"><button class="b" id="zin" data-ico="plus" data-s="16" title="Priblížiť"></button><div class="hr"></div><button class="b" id="zout" data-ico="minus" data-s="16" title="Oddialiť"></button></div>
   <div class="gl"><button class="b t3d" id="t3d" title="3D pohľad">3D</button><div class="hr"></div><button class="b" id="north" title="Sever" data-ico="nav" data-s="15" data-c="#2dd4bf"></button></div>
-  <div class="gl"><button class="b" id="geo" data-ico="loc" data-s="16" title="Moja poloha"></button><div class="hr"></div><button class="b" id="meas" data-ico="ruler" data-s="16" title="Meranie"></button><div class="hr"></div><button class="b" id="fit" data-ico="bound" data-s="16" title="Celé územie"></button></div>
+  <div class="gl"><button class="b" id="geo" data-ico="loc" data-s="16" title="Moja poloha"></button><div class="hr"></div><button class="b" id="meas" data-ico="ruler" data-s="16" title="Meranie"></button><div class="hr"></div><button class="b" id="prt" data-ico="print" data-s="16" title="Tlač mapy v mierke"></button><div class="hr"></div><button class="b" id="fit" data-ico="bound" data-s="16" title="Celé územie"></button></div>
 </div>
 <div class="measbox gl mono" id="measbox" hidden></div>
+<div class="prtbox gl" id="prtbox" hidden></div>
 
 <footer class="status gl mono">
   <div class="c"><span class="live"></span><b class="sans">Dáta ÚGKK SR</b><span id="upd">—</span> · © OpenStreetMap<span id="demattr" hidden> · Reliéf: Terrain Tiles (AWS)</span></div>
@@ -59,6 +60,7 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script src="print.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

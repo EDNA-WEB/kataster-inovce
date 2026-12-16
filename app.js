@@ -15,7 +15,8 @@ const IC = {
   img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',grid:'<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/>',
   dash:'<path d="M3 12h3M10 12h4M18 12h3"/>',bound:'<path d="M4 6 9 3l7 3 4 5-3 8-8 2-5-6Z"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',road:'<path d="M4 20 10 4M20 20 14 4M12 6v2M12 11v2M12 16v2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
-  swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>'
+  swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',sq:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
+  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'
 };
 const I = (n, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 $$('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ico, +(e.dataset.s || 17), e.dataset.c || 'currentColor')));
@@ -200,6 +201,7 @@ function buildUI() {
   $('#north').onclick = () => map.easeTo({ bearing: 0, pitch: S.t3d ? 60 : 0 });
   $('#t3d').onclick = () => set3d(!S.t3d);
   $('#fit').onclick = () => map.fitBounds(BOUNDS, { padding: pad() });
+  $('#prt').onclick = () => S.prt ? prtStop() : prtStart();
   $('#geo').onclick = geo; $('#meas').onclick = () => S.meas ? measStop() : measStart();
   initSearch();
   // mobilné čipy
@@ -212,7 +214,7 @@ function buildUI() {
   });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); }
-    if (e.key === 'Escape') { if (S.meas) measStop(); else closeInsp(); }
+    if (e.key === 'Escape') { if (S.prt) prtStop(); else if (S.meas) measStop(); else closeInsp(); }
   });
   addEventListener('hashchange', fromHash);
   addEventListener('resize', () => map.resize());
@@ -373,10 +375,12 @@ function renderInsp(edit) {
       ${r === 'C' ? `<div><div class="l">Umiestnenie</div><div class="v sans">${p.z ? 'Intravilán' : 'Extravilán'}</div></div><div><div class="l">K.ú.</div><div class="v sans">Inovce</div></div>${S.adrByC?.get(l) ? `<div class="w"><div class="l">Adresa · súpisné číslo</div><div class="v sans">Inovce ${S.adrByC.get(l).join(', ')}</div></div>` : ''}` : ''}
       <div class="w sj"><div class="l">Definičný bod · S-JTSK (X Y)</div><div class="v">${sj(p.p[0], p.p[1])}</div></div>
       <div class="w"><div class="l">${r === 'C' ? 'Pôvodné parcely E pod parcelou' : 'Parcely C na tejto parcele'}</div><div>${other.length ? other.slice(0, 24).map(x => `<span class="eb${r === 'E' ? ' c' : ''}" data-r="${r === 'C' ? 'E' : 'C'}" data-l="${esc(x.properties.l)}">${r === 'C' ? 'E' : 'C'} ${esc(x.properties.l)}</span>`).join('') + (other.length > 24 ? ` <span class="mono" style="color:#6e7681">+${other.length - 24}</span>` : '') : '<span class="v" style="color:#6e7681">žiadne</span>'}</div></div></div>
+    <div class="bt" style="grid-template-columns:1fr;padding:12px 16px 0"><button class="btn" id="ipdf">${I('file', 15)}Výpis parcely (PDF)</button></div>
     <div class="own"><div class="oh">${I('user', 15)}Vlastníci<span class="chip">${isMember() ? '🔒 šifrované' : '🔒 po prihlásení'}</span></div>${edit && isAdmin() ? ownEdit : ownView}</div>
     <div class="tl"><span class="d${lastCh ? ' w' : ''}"></span>${lastCh ? `Posledná zmena: ${({ lv: 'list vlastníctva', new: 'nová parcela', area: 'výmera', druh: 'druh pozemku', gone: 'zánik' })[lastCh.t] || lastCh.t}` : 'Sledované · bez zmeny od spustenia'}<span class="mono" style="margin-left:auto;color:#6e7681">${lastCh ? new Date(lastCh.date).toLocaleDateString('sk-SK') : (S.M.updated ? new Date(S.M.updated).toLocaleDateString('sk-SK') : '')}</span></div>`;
   insp.hidden = false; document.body.classList.add('has-insp'); if (!edit) insp.scrollTop = 0;
   $('#iclose').onclick = closeInsp;
+  $('#ipdf').onclick = () => KIPrint.open(KIPrint.reportHTML(printCtx(k), r, l));
   $('#istar').onclick = () => { stars = starred ? stars.filter(x => x !== k) : [...stars, k]; store.set('ki-stars', stars); renderInsp(false); if (S.tab === 'm') tab('m'); toast(starred ? 'Parcela už nie je sledovaná' : 'Parcela pridaná do Moje parcely'); };
   $('#ishare').onclick = async () => { const u = location.origin + location.pathname + `#${r}-${encodeURIComponent(l)}`; try { await navigator.clipboard.writeText(u); toast('Odkaz skopírovaný'); } catch { prompt('Odkaz na parcelu:', u); } };
   $$('#insp .eb').forEach(b => b.onclick = () => select(b.dataset.r, b.dataset.l, true));
@@ -534,6 +538,42 @@ function geo() {
 }
 
 /* ---------- meranie ---------- */
+/* ---------- tlač mapy v mierke ---------- */
+const printCtx = k => ({ S, DR, M: S.M, user: isMember() ? S.user : null, owners: isMember() && k ? notes[k] : null });
+const PRT = { format: 'A4', orient: 'land', scale: 1000, e: false, adr: true, roads: true };
+function prtFrame() {
+  if (!S.prt) return; const c = map.getCenter();
+  const ring = KIPrint.frameLngLat([c.lng, c.lat], PRT), W = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+  map.getSource('pframe').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { m: 1 }, geometry: { type: 'Polygon', coordinates: [W, [...ring].reverse()] } }, { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring } }] });
+  return ring;
+}
+function prtFit() { const ring = prtFrame(); const b = new maplibregl.LngLatBounds(); ring.forEach(q => b.extend(q)); map.fitBounds(b, { padding: mobile() ? { top: 120, bottom: 260, left: 20, right: 20 } : { top: 90, bottom: 320, left: 110, right: 110 }, duration: 600 }); }
+function prtStart() {
+  if (S.meas) measStop(); closeInsp(); S.prt = true; $('#prt').classList.add('on');
+  if (!map.getSource('pframe')) {
+    map.addSource('pframe', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'pmask', type: 'fill', source: 'pframe', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#04060a', 'fill-opacity': .55 } });
+    map.addLayer({ id: 'pline', type: 'line', source: 'pframe', filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#2dd4bf', 'line-width': 2, 'line-dasharray': [3, 2] } });
+    map.on('move', prtFrame);
+  }
+  const seg = (id, opts, cur) => `<div class="pseg" data-k="${id}">${opts.map(([v, t]) => `<span data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</span>`).join('')}</div>`;
+  const ck = (id, t) => `<label class="pck"><input type="checkbox" data-c="${id}"${PRT[id] ? ' checked' : ''}><span></span>${t}</label>`;
+  const box = $('#prtbox');
+  box.innerHTML = `<div class="ph">${I('print', 16, '#2dd4bf')}<h3>Tlač mapy v mierke</h3><span class="chip mono">S-JTSK</span></div>
+    <div class="prow"><label>Formát</label>${seg('format', [['A4', 'A4'], ['A3', 'A3']], PRT.format)}${seg('orient', [['port', 'Na výšku'], ['land', 'Na šírku']], PRT.orient)}</div>
+    <div class="prow"><label>Mierka</label>${seg('scale', [[500, '1:500'], [1000, '1:1 000'], [2000, '1:2 000'], [5000, '1:5 000']], PRT.scale)}</div>
+    <div class="prow"><label>Obsah</label><div class="pcks">${ck('adr', 'Čísla domov')}${ck('roads', 'Cesty')}${ck('e', 'Parcely E')}</div></div>
+    <div class="pnote" id="pnote"></div>
+    <div class="bt" style="padding:4px 0 0"><button class="btn" id="pcancel">Zrušiť</button><button class="btn p" id="pgo">${I('print', 14, '#04201c')}Vytvoriť výkres</button></div>`;
+  const note = () => { const { fw, fh } = KIPrint.frameSize(PRT), k = PRT.scale / 1000; $('#pnote').innerHTML = `Rám zobrazuje výrez <b>${nf(fw * k)} × ${nf(fh * k)} m</b>. Posuň mapu, aby bolo v ráme to, čo chceš vytlačiť.`; };
+  $$('#prtbox .pseg span').forEach(s => s.onclick = () => { const kk = s.parentElement.dataset.k; PRT[kk] = kk === 'scale' ? +s.dataset.v : s.dataset.v; s.parentElement.querySelectorAll('span').forEach(x => x.classList.toggle('on', x === s)); note(); prtFit(); });
+  $$('#prtbox [data-c]').forEach(c => c.onchange = () => PRT[c.dataset.c] = c.checked);
+  $('#pcancel').onclick = prtStop;
+  $('#pgo').onclick = () => { const c = map.getCenter(); KIPrint.open(KIPrint.planHTML(printCtx(), [c.lng, c.lat], PRT)); };
+  box.hidden = false; document.body.classList.add('printing'); note(); prtFit();
+}
+function prtStop() { S.prt = false; $('#prt').classList.remove('on'); $('#prtbox').hidden = true; document.body.classList.remove('printing'); map.getSource('pframe')?.setData({ type: 'FeatureCollection', features: [] }); }
+
 function measStart() { S.meas = []; $('#meas').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; setHov(null); measDraw(); toast('Klikaj body na mape · Esc ukončí'); }
 function measStop() { S.meas = null; $('#meas').classList.remove('on'); $('#measbox').hidden = true; map.getSource('meas').setData({ type: 'FeatureCollection', features: [] }); map.getCanvas().style.cursor = ''; }
 function measAdd(ll) { S.meas.push([ll.lng, ll.lat]); measDraw(); }
